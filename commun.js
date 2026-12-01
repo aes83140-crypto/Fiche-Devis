@@ -97,8 +97,9 @@
   }
 
   function resizeImage(file){
-    const maxDim = 1024;
-    const QUAL = 0.55;
+    // 1600 px et qualité 0,8 : détails lisibles (plaques, étiquettes) pour un poids raisonnable (~250-450 Ko)
+    const maxDim = 1600;
+    const QUAL = 0.8;
 
     function dessine(src, sw, sh){
       let w = sw, h = sh;

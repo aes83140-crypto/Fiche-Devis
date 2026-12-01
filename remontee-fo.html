@@ -1109,7 +1109,7 @@ if('serviceWorker' in navigator){
     $('anno-save').addEventListener('click', ()=>{
       tool = 'arrow'; redraw();
       if(idx !== null && base){
-        photos[idx] = { dataUrl: cv.toDataURL('image/jpeg', 0.6), w: cv.width, h: cv.height };
+        photos[idx] = { dataUrl: cv.toDataURL('image/jpeg', 0.85), w: cv.width, h: cv.height };
         renderPhotoGrid();
       }
       modal.classList.add('hidden');

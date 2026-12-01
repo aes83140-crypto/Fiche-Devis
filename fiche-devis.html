@@ -662,7 +662,7 @@ if('serviceWorker' in navigator){
 <div class="fd-footer-credit">
   <div class="fd-credit-label">Réalisation</div>
   <div class="fd-credit-name">Christophe BATAILLE</div>
-  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-11.3</div>
+  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.1</div>
   <div id="fd-sync-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:2px;"></div>
 </div>
 
@@ -1234,7 +1234,7 @@ if('serviceWorker' in navigator){
     $('anno-save').addEventListener('click', ()=>{
       tool = 'arrow'; redraw();
       if(idx !== null && base){
-        photos[idx] = { dataUrl: cv.toDataURL('image/jpeg', 0.6), w: cv.width, h: cv.height };
+        photos[idx] = { dataUrl: cv.toDataURL('image/jpeg', 0.85), w: cv.width, h: cv.height };
         renderPhotoGrid();
       }
       modal.classList.add('hidden');
