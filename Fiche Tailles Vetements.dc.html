@@ -104,6 +104,14 @@
 
     <a href="index.html" style="align-self:flex-start;color:#5A646E;font-size:13px;text-decoration:none;">← Retour au menu</a>
 
+    <sc-if value="{{ hasZoom }}" hint-placeholder-val="{{ false }}">
+      <div onClick="{{ closeZoom }}" role="dialog" aria-label="Photo en grand" style="position:fixed;inset:0;z-index:1000;background:rgba(12,18,24,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px calc(20px + env(safe-area-inset-bottom));box-sizing:border-box;cursor:zoom-out;">
+        <img src="{{ zoomSrc }}" alt="{{ zoomName }}" style="width:min(100%,420px);max-height:72vh;object-fit:contain;background:#fff;border-radius:14px;padding:10px;box-sizing:border-box;"></img>
+        <div style="color:#fff;font-size:16px;font-weight:600;text-align:center;margin-top:14px;line-height:1.3;">{{ zoomName }}</div>
+        <div style="color:#AEB7C0;font-size:13px;text-align:center;margin-top:4px;">{{ zoomInfo }}</div>
+        <div style="margin-top:18px;color:#fff;font-size:14px;font-weight:600;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:10px 22px;">Fermer</div>
+      </div>
+    </sc-if>
     <sc-if value="{{ showForm }}" hint-placeholder-val="{{ true }}">
     <div style="display:flex;flex-direction:column;gap:16px;">
 
@@ -146,7 +154,13 @@
             <sc-for list="{{ cat.items }}" as="item" hint-placeholder-count="2">
               <div style="background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(18,23,28,.05),0 12px 30px -20px rgba(18,23,28,.45);display:flex;flex-direction:column;gap:10px;">
                 <div style="display:flex;gap:12px;align-items:flex-start;">
-                  <image-slot id="{{ item.key }}" src="{{ item.photo }}" style="width:64px;height:64px;flex-shrink:0;" shape="rounded" radius="10" fit="contain" placeholder="Photo"></image-slot>
+                  <!-- toucher la photo l'affiche en grand -->
+                  <div onClick="{{ item.zoom }}" role="button" aria-label="Voir la photo en grand" style="position:relative;width:64px;height:64px;flex-shrink:0;cursor:zoom-in;">
+                    <image-slot id="{{ item.key }}" src="{{ item.photo }}" style="width:64px;height:64px;" shape="rounded" radius="10" fit="contain" placeholder="Photo"></image-slot>
+                    <div style="position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:#1E3448;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none;">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.5L21 21"></path><path d="M10.5 7.8v5.4M7.8 10.5h5.4"></path></svg>
+                    </div>
+                  </div>
                   <div style="flex:1;min-width:0;">
                     <div style="font-size:14.5px;font-weight:600;color:#12171C;line-height:1.3;">{{ item.name }}</div>
                     <div style="font-size:12.5px;color:#8A939C;margin-top:2px;">{{ item.color }}</div>
@@ -237,7 +251,7 @@
     <div style="text-align:center;margin-top:10px;">
       <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8A939C;">Réalisation</div>
       <div style="font-size:13.5px;font-weight:650;color:#5A646E;margin-top:2px;">Christophe BATAILLE</div>
-      <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;color:#8A939C;opacity:.55;margin-top:4px;">v2026-11.2</div>
+      <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;color:#8A939C;opacity:.55;margin-top:4px;">v2026-12.2</div>
     </div>
 
   </div>
@@ -308,7 +322,7 @@ const GARMENTS = [
 const ACCES_RESERVE = false;
 
 class Component extends DCLogic {
-  state = { tech:'', techSelect:'', genre:null, selections:{}, step:'form', techniciens:[], mailMsg:'', techOpen:false,
+  state = { zoom:null, tech:'', techSelect:'', genre:null, selections:{}, step:'form', techniciens:[], mailMsg:'', techOpen:false,
     isUnlocked: !ACCES_RESERVE || !!(window.recordAdminToken && window.recordAdminToken()),
     emailInput:'', pwInput:'', pwError:'', pwBusy:false };
 
@@ -601,14 +615,15 @@ class Component extends DCLogic {
         key, ref: g.ref, color: g.color, name: g.name,
         gender: g.gender, cat: g.cat, sizes: g.sizes, value, qty, qtyLabel: qty || 1, isUnique, notUnique: !isUnique,
         photo: './vetement-photos/v' + i + '.png',
+        zoom: () => this.setState({ zoom: { src: './vetement-photos/v' + i + '.png', name: g.name, info: g.color + ' · ' + g.ref } }),
         // toucher la taille déjà choisie l'annule
         sizeBtns: g.sizes.map(sz => ({ label: sz, on: value === sz, off: value !== sz, pick: () => this.setSize(key, value === sz ? '' : sz) })),
         setQty: (e) => this.setQty(key, e.target.value)
       };
-    });
+    }).filter(it => it.cat !== 'Chemises'); // chemises retirées du catalogue (l'index garde chaque photo sur le bon article)
 
     const visible = genre ? allItems.filter(it => it.gender === genre || it.gender === 'unisexe') : [];
-    const catOrder = ['Hauts (T-shirts, polos, sweats)', 'Chemises', 'Pantalons', 'Vestes & polaires', 'Chaussures de sécurité', 'Accessoires'];
+    const catOrder = ['Hauts (T-shirts, polos, sweats)', 'Pantalons', 'Vestes & polaires', 'Chaussures de sécurité', 'Accessoires'];
     const categories = catOrder.map(title => {
       const items = visible.filter(it => it.cat === title);
       return { title, items, hasItems: items.length > 0 };
@@ -633,6 +648,9 @@ class Component extends DCLogic {
 
     return {
       allItems,
+      hasZoom: !!this.state.zoom, zoomSrc: this.state.zoom ? this.state.zoom.src : '',
+      zoomName: this.state.zoom ? this.state.zoom.name : '', zoomInfo: this.state.zoom ? this.state.zoom.info : '',
+      closeZoom: () => this.setState({ zoom: null }),
       tech: this.state.tech, onTechChange: this.onTechChange,
       noGenre: !genre, hasGenre: !!genre,
       setGenreHomme: this.setGenreHomme, setGenreFemme: this.setGenreFemme, resetGenre: this.resetGenre,
