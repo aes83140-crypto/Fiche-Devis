@@ -1236,7 +1236,7 @@ if('serviceWorker' in navigator){
   $('btn-v2-memes').addEventListener('click', ()=>{
     const h = $('f-hauteur').value, l = $('f-largeur').value;
     if(!h && !l){ showMsg('Renseigne d\'abord les cotes du 1er vantail.', false, true); $('f-hauteur').focus(); return; }
-    [['f-v2-hauteur', h], ['f-v2-largeur', l]].forEach(([id, v])=>{
+    [['f-v2-hauteur', h], ['f-v2-largeur', l]].filter(([, v]) => v).forEach(([id, v])=>{
       const el = $(id); el.value = v;
       el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true }));
     });
@@ -2146,7 +2146,7 @@ if('serviceWorker' in navigator){
     }
 
     bloc('Élément à remplacer', [
-      kv('Vantail / fixe cassé', data.brokenPanel),
+      kv('Vantail / fixe cassé', casseTxt(data.brokenPanel)),
       data.deux === 'oui' ? kv('2e vantail', data['v2-repere']) : '',
       kv('Configuration', data.config),
     ]);
@@ -2191,6 +2191,11 @@ if('serviceWorker' in navigator){
   }
 
   let msgTimeout = null;
+  // « Fixe (fixe) » ou « Vantail Droite (vantail) » -> libellé lisible, sans répéter le type
+  function casseTxt(v){
+    return String(v || '').replace(/^((Fixe|Vantail)\b.*?) \((fixe|vantail)\)$/i, (m, lab, k1, k2) => k1.toLowerCase() === k2.toLowerCase() ? lab : m);
+  }
+
   function showMsg(text, ok, noScroll){
     const el = $('fd-msg');
     el.textContent = (ok===false ? '⚠️ ' : '✓ ') + text;
@@ -2442,7 +2447,7 @@ if('serviceWorker' in navigator){
     }
 
     section('Élément à remplacer');
-    callout('Vantail / fixe cassé', data.brokenPanel, 'red');
+    callout('Vantail / fixe cassé', casseTxt(data.brokenPanel), 'red');
     row('Configuration de la porte', data.config);
 
     section('Identification');
@@ -2491,7 +2496,9 @@ if('serviceWorker' in navigator){
 
     if(schemaImg && schemaImg.dataUrl){
       // titre et schéma sur la même page (le titre ne reste pas seul en bas de page)
-      checkBreak(Math.min(Math.min(contentW, 132) * schemaImg.h / schemaImg.w + 20, pageH - 50));
+      const hSchema = Math.min(contentW, 132) * schemaImg.h / schemaImg.w;
+      // tout le bloc (titre, schéma, superficie, réf., vue de face) si possible, sinon au moins titre + schéma
+      checkBreak(hSchema + 72 <= pageH - 50 ? hSchema + 72 : Math.min(hSchema + 20, pageH - 50));
       section('Schéma de vérification');
       const sw = Math.min(contentW, 132);
       const sh = sw * schemaImg.h / schemaImg.w;

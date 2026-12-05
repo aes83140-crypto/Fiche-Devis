@@ -77,10 +77,11 @@
   }
 
   /* Nom de fichier court et sans accents (lisible dans tous les mails et téléphones) :
-     ex. FR-Carrefour-Marseille-La-Valentine-EQ12345.pdf — le chantier est coupé à ~28 caractères. */
+     ex. FR-Carrefour-Marseille-EQ12345.pdf — le chantier est coupé vers 28 caractères, entre deux mots. */
   function pdfFileName(prefix, chantier, equip){
     const ascii = s => String(s || '').replace(/Œ/g, 'OE').replace(/œ/g, 'oe').replace(/Æ/g, 'AE').replace(/æ/g, 'ae')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      .replace(/ß/g, 'ss').replace(/Ø/g, 'O').replace(/ø/g, 'o').replace(/Ł/g, 'L').replace(/ł/g, 'l').replace(/Đ/g, 'D').replace(/đ/g, 'd')
+      .normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
     const clean = (s, max) => {
       let t = ascii(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
       if(t.length > max){ t = t.slice(0, max); const cut = t.lastIndexOf('-'); if(cut > max * 0.6) t = t.slice(0, cut); t = t.replace(/-+$/, ''); }
