@@ -2488,12 +2488,83 @@ if('serviceWorker' in navigator){
         doc.text(refVantailTxt, margin + contentW/2, y, { align:'center' });
         y += 6;
       }
+      porteVueDeFace();
     }
 
     photosPages(data.photos);
     footers();
 
     return doc;
+
+    /* Vue de face de la porte (comme sur la fiche) : vantail ou fixe cassé en rouge. */
+    function porteVueDeFace(){
+      const spec = CONFIG_TYPES.find(c => c.label === data.config);
+      if(!spec) return;
+      const panels = panelsForConfig(spec);
+      const bi = panels.findIndex(p => (p.label + ' (' + p.kind + ')') === data.brokenPanel);
+      const n = panels.length;
+      const W = Math.min(contentW, n * 34), H = 20, pad = 1.6, gap = 1.2;
+      const capH = bi >= 0 ? 15 : 10;
+      checkBreak(H + capH + 8);
+      y += 2;
+      const x0 = margin + (contentW - W) / 2;
+      doc.setDrawColor(30,52,72); doc.setLineWidth(0.7);
+      doc.roundedRect(x0, y, W, H, 1.5, 1.5, 'S');
+      const cw = (W - 2*pad - (n-1)*gap) / n, ch = H - 2*pad;
+      panels.forEach((p, i) => {
+        const cx = x0 + pad + i*(cw + gap), cy = y + pad;
+        const casse = i === bi;
+        if(casse) doc.setFillColor(179,64,58);
+        else if(p.kind === 'fixe') doc.setFillColor(222,227,233);
+        else doc.setFillColor(30,52,72);
+        doc.setDrawColor(200,206,212); doc.setLineWidth(0.2);
+        doc.roundedRect(cx, cy, cw, ch, 0.8, 0.8, 'FD');
+        if(p.kind === 'fixe' && !casse){
+          // hachures de la partie fixe
+          doc.setDrawColor(190,198,206); doc.setLineWidth(0.5);
+          for(let t = -ch; t < cw; t += 2.6){
+            const xa = Math.max(cx, cx + t), ya = cy + ch - (xa - (cx + t));
+            const xb = Math.min(cx + cw, cx + t + ch), yb = cy + ch - (xb - (cx + t));
+            if(xb > xa) doc.line(xa, ya, xb, yb);
+          }
+        }
+        const mx = cx + cw/2, my = cy + ch/2;
+        if(casse){
+          doc.setDrawColor(255,255,255); doc.setLineWidth(0.9);
+          doc.line(mx - 2.6, my - 2.6, mx + 2.6, my + 2.6); doc.line(mx - 2.6, my + 2.6, mx + 2.6, my - 2.6);
+        }else if(p.arrow === 'left' || p.arrow === 'right'){
+          const d = p.arrow === 'right' ? 1 : -1;
+          doc.setDrawColor(200,129,26); doc.setLineWidth(0.6);
+          doc.line(mx - 3.4*d, my, mx + 3.4*d, my);
+          doc.line(mx + 3.4*d, my, mx + 1.8*d, my - 1.4); doc.line(mx + 3.4*d, my, mx + 1.8*d, my + 1.4);
+        }
+        const speed = /Rapide/.test(p.label) ? 'RAPIDE' : /Lent/.test(p.label) ? 'LENT' : '';
+        if(speed){
+          doc.setFont('helvetica','bold'); doc.setFontSize(6);
+          doc.setTextColor(p.kind === 'fixe' && !casse ? 90 : 255, p.kind === 'fixe' && !casse ? 100 : 255, p.kind === 'fixe' && !casse ? 110 : 255);
+          doc.text(speed, mx, cy + 3.4, { align:'center' });
+        }
+        // légende sous chaque panneau
+        const short = p.label.replace(/^Vantail\s*/, '').replace(/^Fixe\s*/, '');
+        let ly = y + H + 4;
+        doc.setFont('helvetica','bold'); doc.setFontSize(6.5);
+        if(casse) doc.setTextColor(179,64,58); else doc.setTextColor(120,130,140);
+        doc.text(p.kind === 'fixe' ? 'FIXE' : 'VANTAIL', mx, ly, { align:'center' });
+        if(short){
+          ly += 3.6; doc.setFontSize(8);
+          if(casse) doc.setTextColor(179,64,58); else doc.setTextColor(18,23,28);
+          doc.text(short, mx, ly, { align:'center', maxWidth: cw });
+        }
+        if(casse){
+          ly += 2.2;
+          doc.setFillColor(179,64,58);
+          doc.roundedRect(mx - 6, ly, 12, 3.8, 1.9, 1.9, 'F');
+          doc.setFontSize(6); doc.setTextColor(255,255,255);
+          doc.text('CASSÉ', mx, ly + 2.75, { align:'center' });
+        }
+      });
+      y += H + capH + 4;
+    }
   }
 
   renderHistory();
