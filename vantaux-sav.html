@@ -2479,7 +2479,13 @@ if('serviceWorker' in navigator){
       const superficieTxt = $('schema-superficie').textContent;
       if(superficieTxt){
         doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(90,100,110);
-        doc.text(superficieTxt, margin + contentW/2, y, { align:'center' });
+        // « ² » absent de la police du PDF : on écrit un petit 2 surélevé
+        const base = superficieTxt.replace(/\u00B2/g, '');
+        const w = doc.getTextWidth(base);
+        const hasSup = base !== superficieTxt;
+        const sx = margin + contentW/2 - (w + (hasSup ? 1.6 : 0))/2;
+        doc.text(base, sx, y);
+        if(hasSup){ doc.setFontSize(6.5); doc.text('2', sx + w + 0.2, y - 1.6); }
         y += 6;
       }
       const refVantailTxt = $('schema-ref').textContent;
