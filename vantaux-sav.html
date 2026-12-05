@@ -715,7 +715,7 @@ if('serviceWorker' in navigator){
       <div class="fd-section-head"><span class="fd-num">3</span><span class="fd-section-title">Vantail — dimensions</span></div>
       <div class="fd-grid">
         <div class="fd-field"><label>Hauteur (mm) <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="number" step="1" id="f-hauteur" placeholder="0"></div>
-        <div class="fd-field"><label>Largeur (mm) <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="number" step="1" id="f-largeur" placeholder="0"></div>
+        <div class="fd-field"><label>Largeur hors joints (mm) <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="number" step="1" id="f-largeur" placeholder="0"></div>
         <div class="fd-field"><label>Finition <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="text" id="f-finition" placeholder="Ex. RAL 9016"></div>
         <div class="fd-field"><label>Type de vitrage <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="text" id="f-vitrage" list="dl-vitrage" placeholder="Simple, Double, Tôlée..." autocomplete="off"><datalist id="dl-vitrage"><option value="Simple"><option value="Double"><option value="Tôlée"></datalist></div>
         <div class="fd-field full"><label>★ Hauteur méca impératif <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label>
@@ -734,7 +734,7 @@ if('serviceWorker' in navigator){
         <div class="fd-grid">
           <div class="fd-field full"><label>Repère du 2ᵉ vantail <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="text" id="f-v2-repere" placeholder="Ex. vantail lent droit"></div>
           <div class="fd-field"><label>Hauteur (mm) <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="number" step="1" id="f-v2-hauteur" placeholder="0"></div>
-          <div class="fd-field"><label>Largeur (mm) <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="number" step="1" id="f-v2-largeur" placeholder="0"></div>
+          <div class="fd-field"><label>Largeur hors joints (mm) <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="number" step="1" id="f-v2-largeur" placeholder="0"></div>
         </div>
         <div class="fd-hint">Finition, vitrage et hauteur méca : identiques au 1ᵉʳ vantail. Les photos des deux vantaux vont dans le même bloc Photos.</div>
       </div>
@@ -1567,7 +1567,7 @@ if('serviceWorker' in navigator){
     S.push('<line x1="' + fx + '" y1="' + ly + '" x2="' + (fx + fw) + '" y2="' + ly + '" stroke="#C8811A" stroke-width="1.6"/>');
     S.push('<line x1="' + fx + '" y1="' + (ly - 6) + '" x2="' + fx + '" y2="' + (ly + 6) + '" stroke="#C8811A" stroke-width="1.6"/>');
     S.push('<line x1="' + (fx + fw) + '" y1="' + (ly - 6) + '" x2="' + (fx + fw) + '" y2="' + (ly + 6) + '" stroke="#C8811A" stroke-width="1.6"/>');
-    t(fx + fw/2, ly + 17, 10, '#C8811A', 'LARGEUR = ' + l + ' mm', { weight:'700' });
+    t(fx + fw/2, ly + 17, 10, '#C8811A', 'LARGEUR HORS JOINTS = ' + l + ' mm', { weight:'700' });
 
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
       '<rect width="' + W + '" height="' + H + '" fill="#FFFFFF"/>' + S.join('') + '</svg>';
@@ -2071,13 +2071,13 @@ if('serviceWorker' in navigator){
       return null;
     }
     if(!data.hauteur) return { msg:'La hauteur est obligatoire.', target:'#f-hauteur' };
-    if(!data.largeur) return { msg:'La largeur est obligatoire.', target:'#f-largeur' };
+    if(!data.largeur) return { msg:'La largeur hors joints est obligatoire.', target:'#f-largeur' };
     if(!data.finition) return { msg:'La finition est obligatoire.', target:'#f-finition' };
     if(!data.vitrage) return { msg:'Le type de vitrage est obligatoire.', target:'#f-vitrage' };
     if(data.deux === 'oui'){
       if(!data['v2-repere']) return { msg:'Indique le repère du 2e vantail (ex. vantail lent droit).', target:'#f-v2-repere' };
       if(!data['v2-hauteur']) return { msg:'La hauteur du 2e vantail est obligatoire.', target:'#f-v2-hauteur' };
-      if(!data['v2-largeur']) return { msg:'La largeur du 2e vantail est obligatoire.', target:'#f-v2-largeur' };
+      if(!data['v2-largeur']) return { msg:'La largeur hors joints du 2e vantail est obligatoire.', target:'#f-v2-largeur' };
     }
     if(!toggles.meca) return { msg:'La hauteur méca impérative est obligatoire (108, 150 ou 200).', target:'.fd-toggle[data-field="meca"]' };
     if(!data.config) return { msg:'La configuration de la porte est obligatoire.', target:'#grid-config' };
@@ -2135,7 +2135,7 @@ if('serviceWorker' in navigator){
 
     bloc('Vantail — cotes', [
       kv('Hauteur', (data.hauteur ? data.hauteur + ' mm' : '')),
-      kv('Largeur', (data.largeur ? data.largeur + ' mm' : '')),
+      kv('Largeur hors joints', (data.largeur ? data.largeur + ' mm' : '')),
       kv('Superficie', data.superficieTxt ? data.superficieTxt.replace('Superficie du vantail : ', '') : ''),
       kv('Finition', data.finition),
       kv('Type de vitrage', data.vitrage),
@@ -2146,7 +2146,7 @@ if('serviceWorker' in navigator){
       bloc('2e vantail — cotes', [
         kv('Repère', data['v2-repere']),
         kv('Hauteur', (data['v2-hauteur'] ? data['v2-hauteur'] + ' mm' : '')),
-        kv('Largeur', (data['v2-largeur'] ? data['v2-largeur'] + ' mm' : '')),
+        kv('Largeur hors joints', (data['v2-largeur'] ? data['v2-largeur'] + ' mm' : '')),
         'Finition, vitrage et méca identiques au 1er vantail',
       ]);
     }
@@ -2434,7 +2434,7 @@ if('serviceWorker' in navigator){
     section('Vantail — cotes');
     tiles([
       { k:'Hauteur (mm)', v:data.hauteur },
-      { k:'Largeur (mm)', v:data.largeur },
+      { k:'Largeur hors joints (mm)', v:data.largeur },
     ]);
     row('Finition', data.finition);
     row('Type de vitrage', data.vitrage);
@@ -2445,7 +2445,7 @@ if('serviceWorker' in navigator){
       row('Repère', data['v2-repere']);
       tiles([
         { k:'Hauteur (mm)', v:data['v2-hauteur'] },
-        { k:'Largeur (mm)', v:data['v2-largeur'] },
+        { k:'Largeur hors joints (mm)', v:data['v2-largeur'] },
       ]);
       row('Finition / vitrage / méca', 'Identiques au 1er vantail');
     }
