@@ -492,6 +492,15 @@
   .fd-elev-kind{font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-mute);}
   .fd-elev-name{font-size:12px;font-weight:700;color:var(--ink);line-height:1.25;}
   .fd-elev-cap.broken .fd-elev-kind,.fd-elev-cap.broken .fd-elev-name{color:var(--red);}
+  /* téléphone + porte à 5-6 panneaux : textes resserrés pour ne pas se chevaucher */
+  @media (max-width:520px){
+    .fd-elev-frame{padding:6px;}
+    .fd-elev-row{gap:4px;}
+    .fd-elev-caps{padding:0 6px;}
+    .fd-elev-kind,.fd-elev-speed{font-size:8.5px;letter-spacing:.02em;}
+    .fd-elev-name{font-size:11px;overflow-wrap:anywhere;}
+    .fd-elev-cap{padding:6px 0;}
+  }
   .fd-elev-flag{
     font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fff;
     background:var(--red);border-radius:999px;padding:2px 8px;margin-top:2px;
@@ -2481,6 +2490,8 @@ if('serviceWorker' in navigator){
     }
 
     if(schemaImg && schemaImg.dataUrl){
+      // titre et schéma sur la même page (le titre ne reste pas seul en bas de page)
+      checkBreak(Math.min(Math.min(contentW, 132) * schemaImg.h / schemaImg.w + 20, pageH - 50));
       section('Schéma de vérification');
       const sw = Math.min(contentW, 132);
       const sh = sw * schemaImg.h / schemaImg.w;
