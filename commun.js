@@ -84,10 +84,10 @@
       .normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
     const clean = (s, max) => {
       let t = ascii(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-      if(t.length > max){ t = t.slice(0, max); const cut = t.lastIndexOf('-'); if(cut > max * 0.6) t = t.slice(0, cut); t = t.replace(/-+$/, ''); }
+      if(t.length > max){ t = t.slice(0, max); const cut = t.lastIndexOf('-'); if(cut >= max * 0.4) t = t.slice(0, cut); t = t.replace(/-+$/, ''); }
       return t;
     };
-    return [prefix, clean(chantier, 28) || 'chantier', clean(equip, 20) || 'equipement'].join('-') + '.pdf';
+    return [prefix, clean(chantier, 28) || 'chantier', clean(equip, 24) || 'equipement'].join('-') + '.pdf';
   }
 
   function photoOf(p){
