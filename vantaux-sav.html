@@ -456,6 +456,11 @@
   #grid-config{grid-template-columns:repeat(auto-fill, minmax(152px,1fr));}
   #grid-config .fd-visual-card{display:flex;flex-direction:column;align-items:stretch;padding:10px 10px 12px;}
   #grid-config svg{width:100%;height:auto;display:block;}
+  #grid-config.cfg-choisie{display:flex;flex-wrap:wrap;align-items:center;gap:12px;}
+  #grid-config.cfg-choisie .fd-visual-card{flex:0 1 220px;}
+  .cfg-changer{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border:1px solid var(--line-2,#CCD3DB);border-radius:12px;background:#fff;color:var(--steel);font:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+  .cfg-changer:active{transform:scale(.98);}
+  #grid-config .cfg-changer svg{width:16px;height:16px;flex:0 0 16px;}
   #grid-config .fd-visual-label{margin-top:auto;padding-top:8px;}
 
   /* ---------- Élévation de sélection du vantail cassé ---------- */
@@ -826,7 +831,7 @@ if('serviceWorker' in navigator){
 <div class="fd-footer-credit">
   <div class="fd-credit-label">Réalisation</div>
   <div class="fd-credit-name">Christophe BATAILLE</div>
-  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.1</div>
+  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.3</div>
 </div>
 
 <script>
@@ -1139,7 +1144,10 @@ if('serviceWorker' in navigator){
   function renderConfigGrid(){
     const grid = $('grid-config');
     grid.innerHTML = '';
-    CONFIG_TYPES.forEach(spec=>{
+    // configuration choisie : on n'affiche plus qu'elle (les autres reviennent avec « Changer »)
+    const choisie = CONFIG_TYPES.some(c => c.id === configSelected);
+    grid.classList.toggle('cfg-choisie', choisie);
+    CONFIG_TYPES.filter(spec => !choisie || spec.id === configSelected).forEach(spec=>{
       const card = document.createElement('div');
       card.className = 'fd-visual-card' + (configSelected === spec.id ? ' on' : '');
       card.innerHTML = (spec.code ? '<div class="fd-visual-code" style="margin:0 0 6px;">'+spec.code+'</div>' : '') + buildConfigIconSVG(spec) + '<div class="fd-visual-label">'+spec.label+'</div>';
@@ -1152,6 +1160,18 @@ if('serviceWorker' in navigator){
       });
       grid.appendChild(card);
     });
+    if(choisie){
+      const chg = document.createElement('button');
+      chg.type = 'button';
+      chg.className = 'cfg-changer';
+      chg.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></svg>Changer de configuration';
+      chg.addEventListener('click', ()=>{
+        configSelected = null; brokenPanelIndex = null;
+        renderConfigGrid(); renderPanelBox(); renderSchema();
+        grid.scrollIntoView({ behavior:'smooth', block:'start' });
+      });
+      grid.appendChild(chg);
+    }
   }
 
   function panelsForConfig(spec){
