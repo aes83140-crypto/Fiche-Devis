@@ -736,6 +736,7 @@ if('serviceWorker' in navigator){
           <div class="fd-field"><label>Hauteur (mm) <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="number" step="1" id="f-v2-hauteur" placeholder="0"></div>
           <div class="fd-field"><label>Largeur hors joints (mm) <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="number" step="1" id="f-v2-largeur" placeholder="0"></div>
         </div>
+        <button type="button" id="btn-v2-memes" style="margin-top:12px;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line-2,#CCD3DB);background:#fff;color:var(--steel,#1E3448);font:inherit;font-size:14px;font-weight:600;cursor:pointer;">⧉ Mêmes cotes que le 1ᵉʳ vantail</button>
         <div class="fd-hint">Finition, vitrage et hauteur méca : identiques au 1ᵉʳ vantail. Les photos des deux vantaux vont dans le même bloc Photos.</div>
       </div>
     </div>
@@ -1222,6 +1223,16 @@ if('serviceWorker' in navigator){
       });
     });
   }
+  // 2e vantail : reprend hauteur et largeur hors joints du 1er en un toucher
+  $('btn-v2-memes').addEventListener('click', ()=>{
+    const h = $('f-hauteur').value, l = $('f-largeur').value;
+    if(!h && !l){ showMsg('Renseigne d\'abord les cotes du 1er vantail.', false, true); $('f-hauteur').focus(); return; }
+    [['f-v2-hauteur', h], ['f-v2-largeur', l]].forEach(([id, v])=>{
+      const el = $(id); el.value = v;
+      el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true }));
+    });
+    showMsg('Cotes du 1er vantail reprises pour le 2e.', true, true);
+  });
   renderConfigGrid();
 
   // --- Profilés alu SAV ---

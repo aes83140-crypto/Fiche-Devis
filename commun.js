@@ -76,9 +76,17 @@
     if(/[;,\s]/.test(natif.get.call(inp).trim())) inp.value = natif.get.call(inp);
   }
 
+  /* Nom de fichier court et sans accents (lisible dans tous les mails et téléphones) :
+     ex. FR-Carrefour-Marseille-La-Valentine-EQ12345.pdf — le chantier est coupé à ~28 caractères. */
   function pdfFileName(prefix, chantier, equip){
-    const clean = s => String(s || '').trim().replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
-    return [prefix, clean(chantier) || 'chantier', clean(equip) || 'equipement'].join('-') + '.pdf';
+    const ascii = s => String(s || '').replace(/Œ/g, 'OE').replace(/œ/g, 'oe').replace(/Æ/g, 'AE').replace(/æ/g, 'ae')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const clean = (s, max) => {
+      let t = ascii(s).replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      if(t.length > max){ t = t.slice(0, max); const cut = t.lastIndexOf('-'); if(cut > max * 0.6) t = t.slice(0, cut); t = t.replace(/-+$/, ''); }
+      return t;
+    };
+    return [prefix, clean(chantier, 28) || 'chantier', clean(equip, 20) || 'equipement'].join('-') + '.pdf';
   }
 
   function photoOf(p){
