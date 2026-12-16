@@ -503,7 +503,7 @@ if('serviceWorker' in navigator){
 <div class="fd-footer-credit">
   <div class="fd-credit-label">Réalisation</div>
   <div class="fd-credit-name">Christophe BATAILLE</div>
-  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.1</div>
+  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.4</div>
 </div>
 
 <div class="fd-modal hidden" id="help-modal">
@@ -548,17 +548,6 @@ if('serviceWorker' in navigator){
         <label for="help-msg">Détaille ta demande</label>
         <textarea id="help-msg" rows="5" placeholder="Ce qui ne marche pas, ou ce que tu aimerais voir ajouté…"></textarea>
       </div>
-      <div class="fd-field" style="margin-top:14px;">
-        <label>Ta satisfaction de l’application</label>
-        <div id="help-stars" style="display:flex;align-items:center;gap:4px;">
-          <button type="button" data-n="1" aria-label="1 sur 5" style="border:none;background:none;padding:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:30px;line-height:1;cursor:pointer;color:#CCD3DB;">★</button>
-          <button type="button" data-n="2" aria-label="2 sur 5" style="border:none;background:none;padding:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:30px;line-height:1;cursor:pointer;color:#CCD3DB;">★</button>
-          <button type="button" data-n="3" aria-label="3 sur 5" style="border:none;background:none;padding:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:30px;line-height:1;cursor:pointer;color:#CCD3DB;">★</button>
-          <button type="button" data-n="4" aria-label="4 sur 5" style="border:none;background:none;padding:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:30px;line-height:1;cursor:pointer;color:#CCD3DB;">★</button>
-          <button type="button" data-n="5" aria-label="5 sur 5" style="border:none;background:none;padding:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:30px;line-height:1;cursor:pointer;color:#CCD3DB;">★</button>
-          <span class="fd-hint" id="help-note-label" style="margin-left:8px;">Pas encore noté</span>
-        </div>
-      </div>
       <a id="help-send" class="fd-add-btn" href="mailto:christophe.bataille@record.fr" style="width:100%;margin-top:14px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box;min-height:46px;">Envoyer par mail</a>
       <button type="button" id="help-download" class="fd-add-btn" style="width:100%;margin-top:8px;min-height:46px;">Télécharger la demande</button>
       <div class="fd-hint" style="margin-top:8px;">Destinataire : <strong>christophe.bataille@record.fr</strong> · objet « Aide et Suggestions ». Si la messagerie ne s'ouvre pas, télécharge la demande et joins le fichier à un mail.</div>
@@ -586,18 +575,6 @@ if('serviceWorker' in navigator){
       <div class="fd-admin-row">
         <a class="fd-add-btn" href="archives.html" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;">Ouvrir les archives</a>
       </div>
-    </div>
-
-    <div class="fd-modal-section">
-      <h4>Satisfaction de l'application</h4>
-      <div class="fd-hint" style="margin:-4px 0 12px;">Notes en étoiles envoyées par les techniciens depuis « Aide et suggestions ».</div>
-      <div id="avis-body"></div>
-      <div class="fd-admin-row" style="margin-top:12px;">
-        <button class="fd-add-btn" id="avis-refresh" style="flex:1;">Actualiser</button>
-        <button class="fd-add-btn" id="avis-reset" style="flex:1;background:var(--red-bg);color:var(--red);border-color:#E9BEB9;">Effacer les avis</button>
-      </div>
-      <div class="fd-hint" style="margin-top:12px;">Les avis de <strong>toutes</strong> les tablettes sont lus dans l'espace partagé Supabase — lecture et suppression réservées à l'administrateur connecté.</div>
-      <div class="fd-hint" id="avis-status" style="margin-top:8px;"></div>
     </div>
 
     <div class="fd-modal-section">
@@ -912,14 +889,13 @@ if('serviceWorker' in navigator){
     renderGroupsChips();
     renderTechList();
     renderStats();
-    renderAvis();
-    if(sbReady()){ statsPull(); avisPull(); }
+    if(sbReady()){ statsPull(); }
     if(isDirty()) shareStatus('\u26A0 Diffusion en cours ou en attente de réseau...', null);
   }
 
   /* ---------- Statistiques d'utilisation ---------- */
   const STAT_KEY = 'record-stats-usage';
-  const FICHE_LABEL = { FD:'Fiche devis', RV:'Relevé Vantaux SAV', RM:'Rideaux métalliques', PN:'Porte neuve', FO:'Service Support', ST:'Sous-traitant', PS:'Panneaux' };
+  const FICHE_LABEL = { FD:'Fiche devis', RV:'Relevé Vantaux SAV', RM:'Rideaux métalliques', PN:'Porte neuve', ST:'Sous-traitant' };
   function sbReady(){ return !!(window.RECORD_SUPABASE_URL && window.RECORD_SUPABASE_KEY); }
   function sbHeaders(extra){
     return Object.assign({ apikey: window.RECORD_SUPABASE_KEY, Authorization:'Bearer ' + window.RECORD_SUPABASE_KEY, 'Content-Type':'application/json' }, extra || {});
@@ -1063,14 +1039,15 @@ if('serviceWorker' in navigator){
   function renderStats(){
     const box = $('stats-body');
     if(!box) return;
-    const rows = statLoad().filter(r=> r.f !== 'FC'); // anciennes fiches contrat (supprimées) : ignorées
+    // ignorées : anciennes fiches contrat (FC), Service Support (FO) et Panneaux (PS), fiches non utilisées
+    const rows = statLoad().filter(r=> !['FC','FO','PS'].includes(r.f));
     if(!rows.length){
       box.innerHTML = '<div class="fd-admin-empty">Aucune fiche enregistrée pour l\'instant.</div>';
       return;
     }
     const byTech = {}, byFiche = {}, byMonth = {};
     rows.forEach(r=>{
-      byTech[r.t] = byTech[r.t] || { total:0, FD:0, ST:0, RV:0, RM:0, FO:0, PN:0, PS:0, last:'' };
+      byTech[r.t] = byTech[r.t] || { total:0, FD:0, ST:0, RV:0, RM:0, PN:0, last:'' };
       const b = byTech[r.t];
       b.total++; if(b[r.f] !== undefined) b[r.f]++;
       if(!b.last || r.d > b.last) b.last = r.d;
@@ -1097,7 +1074,7 @@ if('serviceWorker' in navigator){
     html += '<div style="overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:12px;">'
       + '<table style="width:100%;border-collapse:collapse;">'
       + '<thead><tr style="background:var(--surface);">'
-      + ['Technicien','Devis','Sous-traitant','Vantaux','Rideaux','Porte neuve','Autres','Total','Dernière'].concat(statManage ? [''] : [])
+      + ['Technicien','Devis','Sous-traitant','Vantaux','Rideaux','Porte neuve','Total','Dernière'].concat(statManage ? [''] : [])
         .map((t,ix)=>'<th style="' + cell + 'text-align:' + (ix ? 'center' : 'left') + ';font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-mute);font-weight:700;">' + t + '</th>').join('')
       + '</tr></thead><tbody>';
     techs.forEach(t=>{
@@ -1108,8 +1085,6 @@ if('serviceWorker' in navigator){
         + '<td style="' + num + '">' + (b.RV || '·') + '</td>'
         + '<td style="' + num + '">' + (b.RM || '·') + '</td>'
         + '<td style="' + num + '">' + (b.PN || '·') + '</td>'
-        // « Autres » = tout ce qui n'a pas sa colonne (Service Support, Panneaux…), pour que le total tombe juste
-        + '<td style="' + num + '">' + ((b.total - b.FD - b.ST - b.RV - b.RM - b.PN) || '·') + '</td>'
         + '<td style="' + num + 'font-weight:700;">' + b.total + '</td>'
         + '<td style="' + num + 'color:var(--ink-mute);">' + fdate(b.last) + '</td>'
         + (statManage ? '<td style="' + cell + 'text-align:center;width:44px;"><button type="button" class="stat-del" data-tech="' + encodeURIComponent(t) + '" title="Supprimer cette ligne" aria-label="Supprimer ' + t.replace(/"/g,'') + '" style="width:34px;height:34px;border-radius:9px;border:1px solid #E9BEB9;background:var(--red-bg);color:var(--red);font-size:18px;font-weight:700;line-height:1;cursor:pointer;">×</button></td>' : '')
@@ -1326,7 +1301,6 @@ if('serviceWorker' in navigator){
       statManage = true;
     }
     renderStats();
-    renderAvis();
     renderAdminSession();
   });
 
@@ -1375,124 +1349,7 @@ if('serviceWorker' in navigator){
   $('help-close').addEventListener('click', ()=> $('help-modal').classList.add('hidden'));
   $('help-modal').addEventListener('click', e=>{ if(e.target === $('help-modal')) $('help-modal').classList.add('hidden'); });
 
-  /* ---------- Satisfaction (étoiles) ---------- */
-  const AVIS_KEY = 'record-avis-satisfaction';
-  let helpNote = 0;
-  const starBtns = Array.prototype.slice.call(document.querySelectorAll('#help-stars button'));
-  function paintStars(){
-    starBtns.forEach(b=>{ b.style.color = Number(b.dataset.n) <= helpNote ? '#C8811A' : '#CCD3DB'; });
-    const lb = $('help-note-label');
-    if(lb) lb.textContent = helpNote ? helpNote + '/5' : 'Pas encore noté';
-  }
-  starBtns.forEach(b=> b.addEventListener('click', ()=>{ helpNote = Number(b.dataset.n); paintStars(); }));
-  paintStars();
-
   function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-  function avisLoad(){ try{ const v = localStorage.getItem(AVIS_KEY); return v ? JSON.parse(v) : []; }catch(e){ return []; } }
-  function avisSave(a){ try{ localStorage.setItem(AVIS_KEY, JSON.stringify(a.slice(-2000))); }catch(e){} }
-  function avisStatus(msg, tone){
-    const el = $('avis-status');
-    if(!el) return;
-    el.textContent = msg || '';
-    el.style.color = tone === 'ok' ? 'var(--green, #2E7D5B)' : tone === 'err' ? 'var(--red)' : '';
-  }
-  function avisAdd(n, t, c){
-    if(!n) return;
-    const row = { d: new Date().toISOString(), n: Number(n), t: t || '', c: String(c || '').slice(0, 300) };
-    const a = avisLoad(); a.push(row); avisSave(a);
-    renderAvis();
-    // Partage entre tablettes : best-effort (nécessite la table "avis" dans Supabase).
-    if(sbReady()){
-      fetch(window.RECORD_SUPABASE_URL + '/rest/v1/avis', {
-        method:'POST', headers: sbHeaders({ Prefer:'return=minimal' }), body: JSON.stringify(row)
-      }).catch(()=>{});
-    }
-  }
-  function renderAvis(){
-    const box = $('avis-body');
-    if(!box) return;
-    const rows = avisLoad().filter(r=> r && Number(r.n) >= 1 && Number(r.n) <= 5);
-    if(!rows.length){ box.innerHTML = '<div class="fd-hint">Aucune note pour le moment.</div>'; return; }
-    const avg = rows.reduce((s,r)=> s + Number(r.n), 0) / rows.length;
-    const full = Math.round(avg);
-    let h = '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:12px;">'
-      + '<div style="font-size:26px;font-weight:700;font-family:var(--mono);">' + avg.toFixed(1) + '/5</div>'
-      + '<div style="font-size:18px;color:#C8811A;letter-spacing:1px;">' + '★'.repeat(full) + '<span style="color:#CCD3DB;">' + '★'.repeat(5 - full) + '</span></div>'
-      + '<div class="fd-hint">' + rows.length + ' avis</div></div>';
-    [5,4,3,2,1].forEach(n=>{
-      const c = rows.filter(r=> Number(r.n) === n).length;
-      const pct = Math.round(c / rows.length * 100);
-      h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:12px;">'
-        + '<span style="width:32px;color:#C8811A;">' + n + '★</span>'
-        + '<span style="flex:1;height:8px;background:#E9EEF3;border-radius:999px;overflow:hidden;"><span style="display:block;height:100%;width:' + pct + '%;background:var(--navy);"></span></span>'
-        + '<span style="width:28px;text-align:right;font-family:var(--mono);">' + c + '</span></div>';
-    });
-    const last = statManage ? rows.slice().reverse() : rows.slice(-6).reverse();
-    h += '<div class="fd-hint" style="margin-top:12px;">' + (statManage ? 'Tous les retours' : 'Derniers retours') + '</div>';
-    h += last.map(r=> '<div style="display:flex;align-items:center;gap:10px;font-size:12.5px;padding:7px 0;border-top:1px solid #E9EEF3;"><div style="flex:1;min-width:0;">'
-      + '<strong>' + esc(r.t || 'Anonyme') + '</strong> · ' + Number(r.n) + '/5 · '
-      + '<span style="color:var(--ink-mute);">' + esc(String(r.d || '').slice(0,10)) + '</span>'
-      + (r.c ? '<div style="color:var(--ink-mute);margin-top:2px;">' + esc(r.c) + '</div>' : '') + '</div>'
-      + (statManage ? '<button type="button" class="avis-del" data-d="' + esc(String(r.d || '')) + '" title="Supprimer cet avis" aria-label="Supprimer cet avis" style="flex-shrink:0;width:34px;height:34px;border-radius:9px;border:1px solid #E9BEB9;background:var(--red-bg);color:var(--red);font-size:18px;font-weight:700;line-height:1;cursor:pointer;">×</button>' : '')
-      + '</div>').join('');
-    box.innerHTML = h;
-  }
-  async function avisPull(){
-    if(!sbReady()){ renderAvis(); return; }
-    avisStatus('Lecture des avis en ligne...');
-    try{
-      const r = await fetch(window.RECORD_SUPABASE_URL + '/rest/v1/avis?select=d,n,t,c&order=d.asc', { headers: adminHeaders(), cache:'no-store' });
-      if(!r.ok) throw new Error('http ' + r.status);
-      avisSave(await r.json());
-      renderAvis();
-      avisStatus('\u2713 Avis à jour.', 'ok');
-    }catch(e){
-      renderAvis();
-      avisStatus(adminErr(e, '\u26A0 Avis de cette tablette uniquement \u2014 lecture en ligne impossible (réseau ?).'), 'err');
-    }
-  }
-  $('avis-refresh') && $('avis-refresh').addEventListener('click', avisPull);
-  $('avis-body') && $('avis-body').addEventListener('click', async (e)=>{
-    const btn = e.target.closest && e.target.closest('.avis-del');
-    if(!btn || !statManage) return;
-    // Suppression réservée à l'administrateur connecté : rien n'est effacé sans session valide.
-    if(sbReady() && !adminToken()){ avisStatus(SESSION_MSG, 'err'); return; }
-    const d = btn.dataset.d || '';
-    const row = avisLoad().find(r=> String(r.d) === d);
-    if(!row) return;
-    if(!(await askBox('Supprimer définitivement l\'avis de « ' + (row.t || 'Anonyme') + ' » (' + row.n + '/5) ?', { ok:'Supprimer' }))) return;
-    if(sbReady()){
-      avisStatus('Suppression en cours...');
-      try{
-        const r = await fetch(window.RECORD_SUPABASE_URL + '/rest/v1/avis?d=eq.' + encodeURIComponent(d), { method:'DELETE', headers: adminHeaders() });
-        if(!r.ok) throw new Error('http ' + r.status);
-        avisSave(avisLoad().filter(r=> String(r.d) !== d));
-        renderAvis();
-        avisStatus('\u2713 Avis supprimé (appareil + espace partagé).', 'ok');
-      }catch(err){
-        avisStatus(adminErr(err, '\u26A0 Suppression impossible (réseau ?) \u2014 rien n\'a été effacé.'), 'err');
-      }
-    } else {
-      avisSave(avisLoad().filter(r=> String(r.d) !== d));
-      renderAvis();
-      avisStatus('\u2713 Avis supprimé sur cet appareil.', 'ok');
-    }
-  });
-  $('avis-reset') && $('avis-reset').addEventListener('click', async ()=>{
-    if(sbReady() && !adminToken()){ avisStatus(SESSION_MSG, 'err'); return; }
-    const code = await askBox('Code de réinitialisation (confirmation) :', { code:true });
-    if(code === null) return;
-    if(code !== RESET_CODE){ avisStatus('\u26A0 Code de réinitialisation incorrect \u2014 rien n\'a été effacé.', 'err'); return; }
-    if(!(await askBox('Effacer définitivement tous les avis (cet appareil + espace partagé) ?', { ok:'Effacer' }))) return;
-    if(sbReady()){
-      try{
-        const r = await fetch(window.RECORD_SUPABASE_URL + '/rest/v1/avis?id=gt.0', { method:'DELETE', headers: adminHeaders() });
-        if(!r.ok) throw new Error('http ' + r.status);
-        avisSave([]); renderAvis();
-        avisStatus('\u2713 Avis effacés (appareil + espace partagé).', 'ok');
-      }catch(e){ avisStatus(adminErr(e, '\u26A0 Effacement impossible (réseau ?) \u2014 rien n\'a été effacé.'), 'err'); }
-    } else { avisSave([]); renderAvis(); avisStatus('Avis effacés sur cet appareil.', 'ok'); }
-  });
 
   /* Construit la demande ; renvoie null si un champ obligatoire manque. */
   function helpBuild(){
@@ -1517,7 +1374,6 @@ if('serviceWorker' in navigator){
       'Technicien : ' + nom,
       'Type : ' + type,
       'Fiche concernée : ' + fiche,
-      'Satisfaction : ' + (helpNote ? '★'.repeat(helpNote) + '☆'.repeat(5 - helpNote) + ' (' + helpNote + '/5)' : 'non renseignée'),
       'Date : ' + new Date().toLocaleString('fr-FR'),
       '',
       'Message :',
@@ -1526,9 +1382,7 @@ if('serviceWorker' in navigator){
     return { nom, msg, sujet, corps };
   }
   function helpDone(d){
-    avisAdd(helpNote, d.nom, d.msg);
     $('help-msg').value = '';
-    helpNote = 0; paintStars();
   }
 
   $('help-send').addEventListener('click', (ev)=>{
