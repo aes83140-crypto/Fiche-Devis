@@ -59,6 +59,7 @@
   .empty{text-align:center;color:var(--ink-mute);padding:30px 10px;}
   .hidden{display:none !important;}
   .more{display:block;width:100%;margin-top:6px;}
+  body.lecture-seule [data-a="del"]{display:none !important;}
 </style>
 </head>
 <body>
@@ -100,7 +101,7 @@
         <button class="btn ghost" type="button" id="s-clear">Effacer les filtres</button>
       </div>
     </form>
-    <div class="hint" style="margin-top:12px;">Chaque fiche envoyée ou téléchargée par un technicien est copiée ici (PDF + photos). Les archives de plus de 2 ans sont supprimées automatiquement à l'ouverture de cette page.</div>
+    <div class="hint" style="margin-top:12px;">Chaque fiche envoyée ou téléchargée par un technicien est copiée ici (PDF + photos). Les archives de plus de 2 ans sont supprimées automatiquement.</div>
   </div>
 
   <div id="status" role="status"></div>
@@ -169,8 +170,18 @@
     $('login').classList.add('hidden');
     $('search').classList.remove('hidden');
     $('logout').classList.remove('hidden');
-    await purge();
+    // compte en lecture seule : pas de suppression (ni boutons, ni purge des 2 ans)
+    const admin = await estAdmin();
+    document.body.classList.toggle('lecture-seule', !admin);
+    if(admin) await purge();
     cherche();
+  }
+  async function estAdmin(){
+    try{
+      const r = await fetch(SB_URL + '/rest/v1/rpc/suis_admin', { method:'POST', headers: entetes({ 'Content-Type':'application/json' }), body:'{}' });
+      if(!r.ok) return true; // en cas de doute, Supabase refuse de toute façon les suppressions non autorisées
+      return (await r.json()) !== false;
+    }catch(e){ return true; }
   }
 
   /* ---------- Suppression ---------- */

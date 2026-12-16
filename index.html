@@ -80,6 +80,8 @@
   }
   .fd-sub{font-size:14.5px;color:rgba(255,255,255,.68);margin-top:7px;}
 
+  /* compte en lecture seule (invité) : aucune commande de modification ou de suppression */
+  body.lecture-seule #admin-manage, body.lecture-seule #stats-reset, body.lecture-seule .ro-cache{display:none !important;}
   .fd-admin-btn{
     position:absolute;top:20px;right:20px;width:42px;height:42px;border-radius:13px;
     border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;
@@ -503,7 +505,7 @@ if('serviceWorker' in navigator){
 <div class="fd-footer-credit">
   <div class="fd-credit-label">Réalisation</div>
   <div class="fd-credit-name">Christophe BATAILLE</div>
-  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.4</div>
+  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.5</div>
 </div>
 
 <div class="fd-modal hidden" id="help-modal">
@@ -891,7 +893,20 @@ if('serviceWorker' in navigator){
     });
   }
 
+  /* Lecture seule : Supabase dit si le compte connecté peut modifier (sinon on cache les commandes). */
+  async function majLectureSeule(){
+    ['admin-tech-add', 'admin-group-add', 'cat-save'].forEach(id => { const el = $(id); const sec = el && el.closest('.fd-modal-section'); if(sec) sec.classList.add('ro-cache'); });
+    if(!sbReady() || !adminToken()) return;
+    let admin = true;
+    try{
+      const r = await fetch(window.RECORD_SUPABASE_URL + '/rest/v1/rpc/suis_admin', { method:'POST', headers: adminHeaders({ 'Content-Type':'application/json' }), body:'{}' });
+      if(r.ok) admin = (await r.json()) !== false;
+    }catch(e){}
+    document.body.classList.toggle('lecture-seule', !admin);
+    if(!admin){ statManage = false; renderStats(); renderAdminSession(); }
+  }
   function renderAdminPanel(){
+    majLectureSeule();
     renderGroupsChips();
     renderTechList();
     renderStats();
