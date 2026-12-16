@@ -592,6 +592,12 @@ if('serviceWorker' in navigator){
       <div class="fd-hint" id="stats-status" style="margin-top:8px;"></div>
     </div>
 
+    <div class="fd-modal-section" id="journal-section" style="display:none;">
+      <h4>Connexions des comptes invités</h4>
+      <div class="fd-hint" style="margin:-4px 0 12px;">Dernières connexions des comptes en lecture seule. Visible uniquement par l'administrateur principal.</div>
+      <div id="journal-body"></div>
+    </div>
+
     <div class="fd-modal-section">
       <h4>Techniciens enregistrés</h4>
       <div class="fd-hint" style="margin:-4px 0 12px;">Chaque ajout ou suppression est diffusé automatiquement à toutes les tablettes.</div>
@@ -890,6 +896,7 @@ if('serviceWorker' in navigator){
     renderTechList();
     renderStats();
     if(sbReady()){ statsPull(); }
+    journalPull();
     if(isDirty()) shareStatus('\u26A0 Diffusion en cours ou en attente de réseau...', null);
   }
 
@@ -1494,6 +1501,27 @@ if('serviceWorker' in navigator){
       }
     });
   })();
+  /* Journal des connexions des comptes invités : rempli par Supabase, lisible par l'administrateur principal seulement
+     (un compte invité reçoit une liste vide, la section reste donc cachée pour lui). */
+  async function journalPull(){
+    const sec = $('journal-section'), box = $('journal-body');
+    if(!sec || !box || !sbReady() || !adminToken()) return;
+    try{
+      const r = await fetch(window.RECORD_SUPABASE_URL + '/rest/v1/journal_connexions?select=quand,email,appareil&order=quand.desc&limit=30', { headers: adminHeaders(), cache:'no-store' });
+      if(!r.ok) return;
+      const rows = await r.json();
+      if(!Array.isArray(rows) || !rows.length) return;
+      const appareil = ua => /iPhone|iPad/.test(ua) ? 'iPhone / iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'PC Windows' : /Mac/.test(ua) ? 'Mac' : 'Autre';
+      box.innerHTML = rows.map(x => {
+        const d = new Date(x.quand);
+        return '<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;">'
+          + '<span><strong>' + esc(x.email) + '</strong> · ' + esc(appareil(x.appareil || '')) + '</span>'
+          + '<span style="font-family:var(--mono);color:var(--ink-mute);white-space:nowrap;">' + d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }) + '</span></div>';
+      }).join('');
+      sec.style.display = '';
+    }catch(e){}
+  }
+
   async function statsPull(){
     if(!sbReady()){ renderStats(); return; }
     statStatus('Lecture des compteurs en ligne...');
