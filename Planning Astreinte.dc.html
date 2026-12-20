@@ -383,9 +383,8 @@ select,input,button{font-family:inherit}
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
       <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:260px">
         <span style="font-size:14px;font-weight:600">Accès des techniciens</span>
-        <span style="font-size:12px;color:#62645f;text-wrap:pretty">Les techniciens consultent les astreintes publiées avec un code commun, sans rien pouvoir modifier. Change-le quand quelqu'un quitte l'équipe.</span>
+        <span style="font-size:12px;color:#62645f;text-wrap:pretty">Les techniciens consultent les astreintes publiées sans rien pouvoir modifier. La page est ouverte à toute personne qui a l'adresse : seuls les noms et les créneaux y figurent.</span>
       </div>
-      <button onClick="{{ changerCode }}" style="height:32px;padding:0 14px;border:1px solid #1d1f22;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;font-weight:600;cursor:pointer">Changer le code</button>
       <button onClick="{{ retirer }}" style="height:32px;padding:0 14px;border:1px solid #1d1f22;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;font-weight:600;cursor:pointer">Retirer ce planning des tablettes</button>
     </div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
@@ -474,7 +473,7 @@ const TM1_DAYS = [0, 3, 4, 5, 6], TM2_DAYS = [1, 2];
 const SEED_TECHS = ['A', 'B', 'C', 'D', 'E', 'F'].map((l, i) => ({ id: 'exemple-' + l.toLowerCase(), prenom: 'Technicien', nom: l, tel: '', mail: '', astreinte: i < 4 }));
 const SEED_WEEKS = (() => { const ids = SEED_TECHS.filter(t => t.astreinte).map(t => t.id), n = ids.length, m = mondayOf(iso(new Date())), o = {}; for (let i = 0; i < 8; i++) o[addDays(m, 7 * (i - 1))] = { tm1: ids[(i + 1) % n], tm2: ids[i % n], locked: true }; return o; })();
 const LS = 'astreinte-planning-v1';
-const APP_VERSION = 'v2026-12.4';
+const APP_VERSION = 'v2026-12.5';
 
 class Component extends DCLogic {
   constructor(props) {
@@ -930,7 +929,9 @@ class Component extends DCLogic {
     const sig = this.pubSig();
     try {
       if (!(await window.recordAstreintes.publier(agence, { v: 1, creneaux }))) return;
-      try { localStorage.setItem('astreinte-publication', JSON.stringify({ sig, le: Date.now() })); } catch (e) {}
+      const av = this.pubLu() || {}, id = this.lien().id, ancien = av.agence ? (av.id === id ? av.agence : '') : 'NOUVELLE AGENCE';
+      if (ancien && ancien !== agence) await window.recordAstreintes.retirer(ancien);
+      try { localStorage.setItem('astreinte-publication', JSON.stringify({ sig, le: Date.now(), agence, id })); } catch (e) {}
       if (this.cloudDirty) this.cloudSoon();
       this.flash('Astreintes publiées sur les tablettes');
     } catch (e) { alert('Publication impossible.\n' + (e && e.message || '')); }
@@ -1174,7 +1175,6 @@ class Component extends DCLogic {
         return { pubLabel: !pb ? 'Pas encore publié' : ok ? 'Publié le ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' à ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : 'Modifié depuis la publication', pubColor: ok ? '#9fd8a6' : '#f3c27a' };
       })(),
       publier: () => this.publier(),
-      changerCode: async () => { try { if (await window.recordAstreintes.changerCode()) this.flash('Nouveau code enregistré'); } catch (e) { alert(e.message); } },
       retirer: async () => {
         if (!confirm('Retirer « ' + s.client + ' » des tablettes ?\nTon planning ici ne change pas.')) return;
         try { if (await window.recordAstreintes.retirer((s.client || '').trim())) { localStorage.removeItem('astreinte-publication'); this.flash('Planning retiré des tablettes'); } } catch (e) { alert(e.message); }

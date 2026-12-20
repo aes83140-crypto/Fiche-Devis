@@ -50,13 +50,6 @@
     if(!r.ok) throw new Error('Supabase a répondu ' + r.status);
     const t = await r.text(); return t ? JSON.parse(t) : null;
   }
-  async function demandeCode(){
-    const v = await boite("Code d'accès des techniciens", "Choisis le code à donner à tes techniciens (8 caractères minimum). Il remplace l'ancien : les tablettes le redemanderont.", [{ label:'Nouveau code', type:'text', min:8, max:60 }], 'Enregistrer');
-    if(!v) return false;
-    const c = v[0].trim(); if(c.length < 8) throw new Error('Code trop court (8 caractères minimum)');
-    await api('rpc/astreintes_code_definir', { method:'POST', body: JSON.stringify({ p_code: c }) });
-    return true;
-  }
   window.recordAstreintes = {
     connexion,
     connecte(){ return !!(window.recordAdminToken && window.recordAdminToken()); },
@@ -74,12 +67,10 @@
     /* true si publié, false si annulé ; lève une erreur lisible sinon. */
     async publier(agence, data){
       if(!(await connexion())) return false;
-      if(!(await api('rpc/astreintes_code_existe', { method:'POST', body:'{}' })) && !(await demandeCode())) return false;
       await api('astreintes?on_conflict=agence', { method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({ agence, data, maj: new Date().toISOString() }) });
       return true;
     },
-    async changerCode(){ return (await connexion()) && (await demandeCode()); },
     async retirer(agence){
       if(!(await connexion())) return false;
       await api('astreintes?agence=eq.' + encodeURIComponent(agence), { method:'DELETE', headers:{ Prefer:'return=minimal' } });
