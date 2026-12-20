@@ -16,7 +16,7 @@ window.RECORD_SUPABASE_URL = 'https://aviixriaxyoumhxndzdw.supabase.co';
 window.RECORD_SUPABASE_KEY = 'sb_publishable_3q4W4qZgUiNjhQrP2DPWQw_BKjNxp06';
 
 /* Version de ce fichier — sert uniquement de repère visuel dans la Console (F12). */
-window.RECORD_CONFIG_VERSION = 'v2026-12.2';
+window.RECORD_CONFIG_VERSION = 'v2026-12.3';
 
 /* Connexion administrateur (Supabase Auth). Le mot de passe n'est écrit nulle part :
    Supabase le vérifie et renvoie un jeton d'environ 1 h, renouvelé tout seul pendant
@@ -91,7 +91,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.2';
    Hors réseau, un appareil déjà lié s'ouvre normalement. Le verrou s'active depuis la page
    « Accès » ; tant qu'il ne l'est pas, l'appli reste ouverte à tous. */
 (function(){
-  var K = 'record-acces', KV = 'record-acces-verrou', page = decodeURIComponent(location.pathname);
+  var K = 'record-acces', KV = 'record-acces-verrou', KC = 'record-acces-lien', file = Promise.resolve(), page = decodeURIComponent(location.pathname);
   var exclue = /(Planning Astreinte\.dc|archives|acces|reset)(\.html)?$/.test(page); // pages protégées par le mot de passe du responsable
   var ecran = null, memo = null, parti = false;
   function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
@@ -140,7 +140,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.2';
   var q = function(s){ return ecran && ecran.querySelector(s); };
   function dit(t){ var e = q('.e'); if(e) e.textContent = t || ''; }
   function verrouille(msg, mdp){
-    if(ecran && q('form') && !mdp && (!msg || ecran.dataset.msg === msg)) return; // ne pas effacer un code en cours de saisie
+    var champ = q('#rv-c'); if(ecran && q('form') && !mdp && (!msg || ecran.dataset.msg === msg || !champ || champ.value)){ if(msg && champ) dit(msg); return; } // ne pas effacer un code en cours de saisie
     if(mdp) couvre('<h1>Responsable</h1><p>Connecte-toi avec ton compte habituel.</p><form><label for="rv-m">E-mail</label><input id="rv-m" type="email" autocomplete="username" required><label for="rv-p">Mot de passe</label><input id="rv-p" type="password" autocomplete="current-password" required><button type="submit">Se connecter</button><div class="e" role="alert"></div></form><button type="button" class="l">J\'ai un code personnel</button>');
     else couvre('<h1>Entre ton code personnel</h1><p>Il n\'est demandé qu\'une fois sur cet appareil.</p><form><label for="rv-c">Code personnel</label><input id="rv-c" class="code" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required><button type="submit">Ouvrir l\'application</button><div class="e" role="alert"></div></form><p style="margin:14px 0 0;font-size:14px">Pas de code ? Demande-le à Christophe BATAILLE.</p><button type="button" class="l">Connexion responsable</button>');
     ecran.dataset.msg = mdp ? (ecran.dataset.msg || '') : (msg || ''); dit(msg);
@@ -162,7 +162,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.2';
     try{
       var d = await rpc('acces_lier', { p_code:c, p_appareil:appareil() });
       if(d && d.jeton){
-        garde({ jeton:d.jeton, nom:d.nom }); ouvre(); annonce('✓ Appareil lié à ' + d.nom); signale();
+        garde({ jeton:d.jeton, nom:d.nom }); ouvre(); annonce(ls(K) ? '✓ Appareil lié à ' + d.nom : "Ouvert, mais ce navigateur n'enregistre rien : le code sera redemandé.", !ls(K)); signale();
         try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){} // demande au navigateur de ne pas effacer l'accès
         return '';
       }
@@ -174,6 +174,12 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.2';
     var m = await lier(saisi);
     if(m && b){ b.disabled = false; b.textContent = t; if(b === q('form button')) dit(m); }
   }
+  // une liaison à la fois, tous onglets confondus : le même lien ouvert deux fois ne prend qu'une place
+  function seul(f){
+    var g = function(){ var p = file.then(f, f); file = p.catch(function(){}); return p; };
+    try{ if(navigator.locks){ var parti = false; return navigator.locks.request('record-acces', function(){ parti = true; return f(); }).catch(function(e){ if(parti) throw e; return g(); }); } }catch(e){}
+    return g();
+  }
   function signale(){ window.dispatchEvent(new Event('record-acces')); }
   function annonce(texte, rate){
     var t = document.createElement('div'); t.setAttribute('role', 'status'); t.textContent = texte;
@@ -182,20 +188,22 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.2';
   }
   /* Interroge Supabase ; sans réponse, l'appareil garde son état. Seule une coupure décidée par
      le responsable referme l'appli, et le lien est conservé : s'il rétablit l'accès, rien à retaper. */
+  async function etat(){
+    var j = jeton(), d = await rpc('acces_etat', { p_jeton:j });
+    if(!d || jeton() !== j) return null;
+    met(KV, d.obligatoire ? '1' : '0');
+    return d;
+  }
   async function verifier(){
     if(exclue || admin()) { if(!exclue) ouvre(); return; }
-    var j = jeton(), d = await rpc('acces_etat', { p_jeton:j });
-    if(!d || jeton() !== j || admin()) return;
-    met(KV, d.obligatoire ? '1' : '0');
+    var d = await etat(); if(d && !admin()) applique(d);
+  }
+  function applique(d){
     var l = lien();
-    if(d.ok || !d.obligatoire){ // ouvert
-      if(l && d.ok && l.coupe) garde({ jeton:l.jeton, nom:d.nom });
-      var ferme = !!ecran; ouvre(); if(ferme) signale();
-      return d;
-    }
+    if(l && d.ok && l.coupe) garde({ jeton:l.jeton, nom:d.nom });
+    if(d.ok || !d.obligatoire || admin()){ var ferme = !!ecran; ouvre(); if(ferme) signale(); return; }
     if(l && !l.coupe){ garde({ jeton:l.jeton, nom:l.nom, coupe:1 }); met('record-astreintes-copie', null); if(ecran) ecran.innerHTML = ''; }
     verrouille(l ? "Cet appareil n'a plus accès. Vois avec Christophe BATAILLE." : '');
-    return d;
   }
   window.recordAcces = { jeton:jeton, responsable:admin, nom:function(){ return (lien() || {}).nom || ''; }, rpc:rpc, verifier:function(){ return verifier().catch(function(){}); } };
   /* Liste des techniciens et agences tenue à jour par le responsable ; null si indisponible. */
@@ -207,18 +215,18 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.2';
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
     return m[1];
   }
-  async function parLien(c){
-    if(jeton() && !lien().coupe){ // déjà lié : le lien ne sert que si cet appareil n'est plus reconnu
-      var d; try{ d = await verifier(); }catch(e){ return; }
-      if(!d || d.ok) return;
-    }
-    var ferme = ls(KV) === '1' && !admin(), m = await lier(c);
+  function parLien(c){ met(KC, c); return seul(function(){ return relie(c); }); }
+  async function relie(c){
+    var d = null, m; try{ d = await etat(); }catch(e){ m = /trop long/.test(e.message) && 'Pas de connexion. Réessaie quand tu as du réseau.'; } // l'état du verrou est toujours relu : la valeur gardée peut être périmée
+    if(d && d.ok){ met(KC, null); applique(d); annonce('Appareil déjà lié à ' + d.nom); return; }
+    if(!d && jeton() && !lien().coupe){ ouvre(); return; } // panne : appareil lié, état gardé ; le lien sera repris au prochain passage
+    if(!m) m = await lier(c);
+    if(!m || !/^Pas/.test(m)) met(KC, null);
     if(!m) return;
-    if(!ferme){ if(/^Pas/.test(m)) ouvre(); else try{ await verifier(); }catch(e){ ouvre(); } } // verrou non activé : jamais bloqué
-    if(ecran || ferme){ if(ecran) ecran.innerHTML = ''; verrouille(m); if(q('#rv-c')) q('#rv-c').value = c; }
-    else annonce("Appareil non lié. " + m + (/^Pas/.test(m) ? ' Puis rouvre ton lien.' : ''), true);
+    if(ls(KV) === '1' && !admin()){ if(d) applique(d); verrouille(m); if(q('#rv-c') && !q('#rv-c').value) q('#rv-c').value = c; }
+    else { ouvre(); annonce('Appareil non lié. ' + m, true); }
   }
-  var code = prendCode(), l0 = lien();
+  var code = prendCode() || ls(KC) || '', l0 = lien();
   if(code && !(l0 && !l0.coupe)){ if(!admin()) couvre('<p style="margin:0" role="status">Ouverture…</p>'); if(ls(KV) !== '1') setTimeout(function(){ if(ecran && !q('form')) ouvre(); }, 3000); parLien(code); }
   else {
     if(!admin() && !(l0 && !l0.coupe)){

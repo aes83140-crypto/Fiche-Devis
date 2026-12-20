@@ -93,7 +93,7 @@
   </main>
   <div id="status" role="status"></div>
   <div id="list"></div>
-  <div style="text-align:center;margin-top:24px;"><div style="font-family:var(--mono);font-size:11px;color:#646D76;">v2026-12.1</div></div>
+  <div style="text-align:center;margin-top:24px;"><div style="font-family:var(--mono);font-size:11px;color:#646D76;">v2026-12.2</div></div>
 </div>
 <script>
 (function(){
@@ -151,8 +151,8 @@
     return 'Bonjour,\n\nVoici ton accès personnel aux Outils Techniciens RECORD (' + g.nom + ') :\n' + location.href.replace(/[^/]*$/, '') + 'index.html#code=' + g.code + '\n\nOuvre ce lien une fois sur chaque appareil que tu utilises : il restera reconnu. Si l\'application te demande un code, entre ' + c + '.\n\nCet accès est à ton nom, merci de ne pas le transmettre.\n\nChristophe BATAILLE';
   }
   async function fait(f, msg){
-    try{ await f(); await charge(); status(msg || ''); }
-    catch(e){ e.login ? connexion(e.message) : status(e.message, true); }
+    let ok = false; try{ await f(); ok = true; await charge(); status(msg || ''); }
+    catch(e){ e.login ? connexion(e.message) : status(ok && msg ? msg + " La liste n'a pas pu être relue : recharge la page." : e.message, true); }
   }
   const patch = (g, d) => change('acces?select=id&id=eq.' + g.id, { method:'PATCH', body: JSON.stringify(d) });
   $('list').addEventListener('click', async e => {

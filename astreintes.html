@@ -101,7 +101,7 @@
 
   <div class="pied">
     <a href="Planning%20Astreinte.dc.html">Responsable : modifier le planning</a>
-    <div class="ver">v2026-12.8</div>
+    <div class="ver">v2026-12.9</div>
   </div>
 </div>
 
@@ -196,12 +196,15 @@
   }
   function majLe(p){ return p ? 'Planning publié le ' + fmt(new Date(p.maj), { day:'numeric', month:'long' }) + '.' : ''; }
 
+  let tour = 0;
   async function charge(){
+    const t = ++tour;
     if($('vue').classList.contains('hidden')) status('Chargement…');
     let d, hors = false;
     try{ d = await window.recordAcces.rpc('astreintes_lire', { p_code: window.recordAcces.jeton() });
-      if(!d && window.recordAcces.responsable() && !window.recordAdminToken()) throw new Error('session non renouvelée'); }
+      if(!d && window.recordAcces.responsable() && !window.recordAdminToken()) throw new Error('session non renouvelée'); if(t !== tour) return; }
     catch(e){
+      if(t !== tour) return;
       try{ d = JSON.parse(lire(K.copie) || 'null'); }catch(x){ d = null; }
       if(!d){ status('Pas de connexion. Réessaie quand tu as du réseau.', true); return; }
       hors = true;
