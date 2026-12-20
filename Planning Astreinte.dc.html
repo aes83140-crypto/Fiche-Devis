@@ -205,7 +205,7 @@ select,input,button{font-family:inherit}
               <span style="font-family:'IBM Plex Mono',monospace">{{ s.absDays }}</span>
               <span style="font-family:'IBM Plex Mono',monospace;font-size:12px">{{ s.last }}</span>
               <div style="display:flex;align-items:center;gap:8px">
-                <div style="flex:1;height:8px;background:#efefeb;border-radius:4px;overflow:hidden"><div style="height:100%;width:{{ s.pct }};background:#1f4e8c;border-radius:4px"></div></div>
+                <div style="flex:1;height:8px;background:#efefeb;border-radius:4px;overflow:hidden"><div style="height:100%;width:{{ s.pct }};background:{{ s.barColor }};border-radius:4px"></div></div>
                 <span style="font-size:12px;font-family:'IBM Plex Mono',monospace;min-width:40px;text-align:right;color:{{ s.deltaColor }}">{{ s.delta }}</span>
               </div>
             </div>
@@ -477,7 +477,7 @@ const DEBUT = '2027-01-04';
 const borne = d => d < DEBUT ? DEBUT : d;
 const sansAvant = weeks => Object.fromEntries(Object.entries(weeks || {}).filter(([w]) => w >= DEBUT));
 const LS = 'astreinte-planning-v1';
-const APP_VERSION = 'v2026-12.12';
+const APP_VERSION = 'v2026-12.13';
 
 class Component extends DCLogic {
   constructor(props) {
@@ -1144,7 +1144,7 @@ class Component extends DCLogic {
     });
     Object.keys(s.abs).forEach(k => { const [id, d] = k.split('|'); if (st[id] && d.startsWith(String(statYear))) st[id].abs++; });
     const totals = elig.map(t => st[t.id].tm1), avg = totals.length ? totals.reduce((a, b) => a + b, 0) / totals.length : 0, mx = Math.max(1, ...totals);
-    const stats = elig.map(t => { const x = st[t.id], dl = x.tm1 - avg; return { name: t.nom + ' ' + t.prenom, tm1: String(x.tm1), tm2: String(x.tm2), hol: String(x.hol), absDays: String(x.abs), last: x.last ? 'S' + isoWeek(x.last) + ' · ' + fr(x.last).slice(0, 5) : '—', pct: (x.tm1 / mx * 100) + '%', delta: (dl > 0 ? '+' : '') + dl.toFixed(1), deltaColor: Math.abs(dl) >= 2 ? '#c0392b' : '#62645f' }; });
+    const stats = elig.map(t => { const x = st[t.id], dl = x.tm1 - avg; return { name: t.nom + ' ' + t.prenom, tm1: String(x.tm1), tm2: String(x.tm2), hol: String(x.hol), absDays: String(x.abs), last: x.last ? 'S' + isoWeek(x.last) + ' · ' + fr(x.last).slice(0, 5) : '—', pct: (x.tm1 / mx * 100) + '%', delta: (dl > 0 ? '+' : '') + dl.toFixed(1), deltaColor: Math.abs(dl) >= 2 ? '#c0392b' : '#62645f', barColor: Math.abs(dl) >= 2 ? '#b0524c' : '#1f4e8c' }; });
 
     const ranges = this.ranges().map(g => { const t = T(g.id); return { name: t ? t.nom + ' ' + t.prenom : g.id, codeName: CODES[g.code] ? CODES[g.code].name : g.code, bg: CODES[g.code] ? CODES[g.code].bg : '#eee', fg: CODES[g.code] ? CODES[g.code].fg : '#333', du: fr(g.du), au: fr(g.au), n: String(g.days.length), del: () => this.setState(st2 => { const abs = { ...st2.abs }; g.days.forEach(d => delete abs[g.id + '|' + d]); return { abs }; }) }; });
     const form = { ...s.form, tech: s.form.tech || (s.techs[0] && s.techs[0].id) || '' };
