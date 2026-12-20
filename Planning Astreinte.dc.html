@@ -82,6 +82,9 @@ select,input,button{font-family:inherit}
         </sc-for>
       </div>
       <button onClick="{{ generate }}" style="height:32px;padding:0 14px;border:0;border-radius:6px;background:#1f4e8c;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Générer la sélection</button>
+      <sc-if value="{{ hasLock }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ unlockSel }}" title="Passer en « Libre » les semaines verrouillées de la sélection, pour pouvoir les régénérer" style="height:32px;padding:0 12px;border:1px solid #1d1f22;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;font-weight:600;cursor:pointer">{{ unlockLabel }}</button>
+      </sc-if>
       <button onClick="{{ clearRange }}" style="height:32px;padding:0 12px;border:1px solid #d6d6d1;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;cursor:pointer">Vider la sélection</button>
       <div style="display:flex;gap:8px;margin-left:auto">
       <button onClick="{{ undo }}" title="Annuler la dernière modification (Ctrl+Z)" style="height:32px;padding:0 14px;border-radius:6px;background:#ffffff;color:#1d1f22;border:1px solid #1d1f22;font-size:13px;font-weight:600;cursor:pointer;opacity:{{ undoOp }};display:flex;align-items:center;gap:7px"><span style="font-size:17px;line-height:1">↶</span>Annuler<span style="min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#1f4e8c;color:#ffffff;font-size:11px;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;justify-content:center">{{ undoN }}</span></button>
@@ -477,7 +480,7 @@ const DEBUT = '2027-01-04';
 const borne = d => d < DEBUT ? DEBUT : d;
 const sansAvant = weeks => Object.fromEntries(Object.entries(weeks || {}).filter(([w]) => w >= DEBUT));
 const LS = 'astreinte-planning-v1';
-const APP_VERSION = 'v2026-12.9';
+const APP_VERSION = 'v2026-12.10';
 
 class Component extends DCLogic {
   constructor(props) {
@@ -828,17 +831,27 @@ class Component extends DCLogic {
       let queue = elig.slice().reverse();
       let lastW = null; Object.keys(weeks).sort().forEach(w => { if (w < start && weeks[w].tm1 && elig.includes(weeks[w].tm1)) lastW = w; });
       if (lastW) { const i = queue.indexOf(weeks[lastW].tm1); queue = queue.slice(i + 1).concat(queue.slice(0, i + 1)); }
-      // Ordre + équilibre : on suit la liste, sauf si le suivant a déjà 2 TM1 ou 2 fériés de plus qu'un collègue.
+      // Ordre + équilibre : chacun passe une fois avant que quelqu'un repasse, dans l'ordre de la liste.
+      // Les semaines verrouillées comptent (même plus tard), et on évite 2 TM1 à moins de 3 semaines d'écart.
+      // Semaine avec férié : échange avec un des 2 suivants s'il en a au moins 2 de moins.
       // Celui qui est décalé garde sa place en tête : il passe dès la semaine suivante.
-      // Un nouveau sans historique part du compteur le plus bas des autres, pour ne pas enchaîner les semaines.
+      // Un nouveau (aucun passage alors que tous les autres en ont au moins 2) ne rattrape pas tout son retard.
       const ajust = [];
-      if (mixte) ['tm1', 'hol', 'tm2'].forEach(c => { const a = elig.filter(id => cnt[id].tm1), m = Math.min(...a.map(id => cnt[id][c])); if (a.length) elig.filter(id => !a.includes(id)).forEach(id => { cnt[id][c] = Math.max(cnt[id][c], m); }); });
+      if (mixte) {
+        const av = {}; elig.forEach(id => av[id] = 0); Object.entries(weeks).forEach(([w, v]) => { if (w >= histFrom && w < start && av[v.tm1] !== undefined) av[v.tm1]++; });
+        const a = elig.filter(id => av[id]), m = Math.min(...a.map(id => av[id]));
+        if (a.length && m >= 2) elig.filter(id => !av[id]).forEach(id => { cnt[id].tm1 += m - 1; cnt[id].hol = Math.max(cnt[id].hol, Math.min(...a.map(x => cnt[x].hol))); cnt[id].tm2 = Math.max(cnt[id].tm2, Math.min(...a.map(x => cnt[x].tm2))); });
+      }
       const choix = (w, prevTm1) => {
         const nx = weeks[addDays(w, 7)], suivant = nx && nx.locked ? nx.tm1 : null;
         const ok = queue.filter(id => id !== (rule ? prevTm1 : null) && this.avail(id, w, 'TM1'));
-        const c = ok.filter(id => id !== suivant).length ? ok.filter(id => id !== suivant) : ok;
+        const garde = (l, test) => { const r = l.filter(test); return r.length ? r : l; };
+        let c = garde(ok, id => id !== suivant);
         if (c.length < 2) return c[0] || '';
-        let l = c.filter(id => cnt[id].tm1 < Math.min(...c.map(x => cnt[x].tm1)) + 2), motif = l[0] !== c[0] ? 'TM1' : '';
+        const min1 = Math.min(...c.map(x => cnt[x].tm1));
+        const l0 = c[0], proche = id => [-2, -1, 1, 2].some(k => (weeks[addDays(w, 7 * k)] || {}).tm1 === id && (k < 0 || !sel.has(addDays(w, 7 * k)) || weeks[addDays(w, 7 * k)].locked));
+        c = garde(c, id => !proche(id));
+        let l = garde(c, id => cnt[id].tm1 <= Math.max(min1, Math.min(...c.map(x => cnt[x].tm1)))), motif = l[0] !== l0 ? 'TM1' : '';
         if (holIn(w)) { const h = l.slice(0, 3), min = Math.min(...h.map(id => cnt[id].hol)), r = cnt[h[0]].hol >= min + 2 ? h.find(id => cnt[id].hol === min) : h[0]; if (r !== l[0]) { l = [r]; motif = 'fériés'; } }
         if (motif) ajust.push('S' + isoWeek(w) + ' (' + motif + ')');
         return l[0];
@@ -860,7 +873,7 @@ class Component extends DCLogic {
         done++; if (!tm1 || !tm2) empty++;
       }
       if (!done) return fail('Rien à générer : les ' + locked + ' semaine(s) de la période sont « Verrouillé ». Cliquez sur « Verrouillé » pour les passer en « Libre ».');
-      return this.setState({ weeks, viewStart: start, genOk: !empty, genMsg: '✓ ' + (mixte ? 'Ordre + équilibre' : 'Rotation dans l\'ordre (bas → haut)') + ' : ' + done + ' semaine(s) générée(s) (S' + isoWeek(start) + ' → S' + isoWeek(end) + ')' + (locked ? ' · ' + locked + ' verrouillée(s) conservée(s)' : '') + (mixte ? (ajust.length ? ' · ordre ajusté : ' + ajust.join(', ') : ' · ordre respecté partout') : '') + (empty ? ' · ⚠ ' + empty + ' sans technicien disponible' : '') });
+      return this.setState({ weeks, viewStart: start, genOk: !empty, genMsg: '✓ ' + (mixte ? 'Ordre + équilibre' : 'Rotation dans l\'ordre (bas → haut)') + ' : ' + done + ' semaine(s) générée(s) (S' + isoWeek(start) + ' → S' + isoWeek(end) + ')' + (locked ? ' · ' + locked + ' verrouillée(s) non modifiée(s)' : '') + (mixte ? (ajust.length ? ' · ordre ajusté : ' + ajust.join(', ') : ' · ordre respecté partout') : '') + (empty ? ' · ⚠ ' + empty + ' sans technicien disponible' : '') });
     }
     for (let w = start; w <= end; w = addDays(w, 7)) {
       if (!sel.has(w)) continue;
@@ -890,7 +903,7 @@ class Component extends DCLogic {
       done++; if (!best || !tm2) empty++;
     }
     if (!done) return fail('Rien à générer : les ' + locked + ' semaine(s) de la période sont « Verrouillé ». Cliquez sur « Verrouillé » pour les passer en « Libre ».');
-    this.setState({ weeks, viewStart: start, genOk: !empty, genMsg: '✓ ' + done + ' semaine(s) générée(s) (S' + isoWeek(start) + ' → S' + isoWeek(end) + ')' + (locked ? ' · ' + locked + ' verrouillée(s) conservée(s)' : '') + (empty ? ' · ⚠ ' + empty + ' sans technicien disponible' : '') });
+    this.setState({ weeks, viewStart: start, genOk: !empty, genMsg: '✓ ' + done + ' semaine(s) générée(s) (S' + isoWeek(start) + ' → S' + isoWeek(end) + ')' + (locked ? ' · ' + locked + ' verrouillée(s) non modifiée(s)' : '') + (empty ? ' · ⚠ ' + empty + ' sans technicien disponible' : '') });
   }
   clearRange() {
     const sel = new Set(this.state.sel || []);
@@ -1176,9 +1189,14 @@ class Component extends DCLogic {
       periodLabel, gridCols, weekCols, dayCols, rows, tools, legend,
       genFrom: s.genFrom, genTo: s.genTo,
       selCount: (s.sel || []).length ? (s.sel.length + ' semaine(s) sélectionnée(s) : ' + s.sel.map(w => 'S' + isoWeek(w)).join(', ')) : 'Aucune semaine sélectionnée — cliquez sur les en-têtes de semaine (Maj+clic = plusieurs d\'affilée)',
+      ...(() => {
+        const v = (s.sel || []).filter(w => s.weeks[w] && s.weeks[w].locked);
+        return { hasLock: v.length > 0, unlockLabel: 'Libérer ' + (v.length > 1 ? 'les ' + v.length + ' semaines verrouillées' : 'la semaine verrouillée'),
+          unlockSel: () => this.setState(x => { const weeks = { ...x.weeks }; v.forEach(w => { weeks[w] = { ...weeks[w], locked: false }; }); return { weeks, genMsg: '' }; }) };
+      })(),
       hasSel: (s.sel || []).length > 0, clearSel: () => this.setState({ sel: [], genMsg: '' }),
       setGenFrom: e => this.setState({ genFrom: e.target.value }), setGenTo: e => this.setState({ genTo: e.target.value }),
-      genModes: [['ordre', 'Rotation dans l\'ordre', 'TM1 dans l\'ordre de la liste, du bas vers le haut (cliquer-glisser les noms pour réordonner). Le TM1 de la semaine passe TM2 la suivante.'], ['mixte', 'Ordre + équilibre', 'Suit l\'ordre de la liste, et ne le change que si un technicien a déjà 2 TM1 ou 2 jours fériés de plus qu\'un collègue. Celui qui est décalé passe dès que possible.'], ['equilibre', 'Équilibré auto', 'Répartit au mieux selon les compteurs (TM1, fériés, TM2).']].map(([k, l, tip]) => ({ label: l, tip, pick: () => this.setState({ genMode: k }), bg: s.genMode === k ? '#1d1f22' : '#ffffff', fg: s.genMode === k ? '#ffffff' : '#3d3f3b' })),
+      genModes: [['ordre', 'Rotation dans l\'ordre', 'TM1 dans l\'ordre de la liste, du bas vers le haut (cliquer-glisser les noms pour réordonner). Le TM1 de la semaine passe TM2 la suivante.'], ['mixte', 'Ordre + équilibre', 'Chacun passe une fois avant que quelqu\'un repasse, dans l\'ordre de la liste. Tient compte des semaines verrouillées et répartit les jours fériés.'], ['equilibre', 'Équilibré auto', 'Répartit au mieux selon les compteurs (TM1, fériés, TM2).']].map(([k, l, tip]) => ({ label: l, tip, pick: () => this.setState({ genMode: k }), bg: s.genMode === k ? '#1d1f22' : '#ffffff', fg: s.genMode === k ? '#ffffff' : '#3d3f3b' })),
       generate: () => { try { this.generate(); } catch (e) { console.error(e); this.setState({ genMsg: 'Erreur pendant la génération : ' + (e && e.message), genOk: false }); } },
       genMsg: s.genMsg || '', hasGenMsg: !!s.genMsg, genMsgBg: s.genOk ? '#e3f1e5' : '#fbe9e6', genMsgFg: s.genOk ? '#1e5b2a' : '#8a1f14', clearRange: () => this.clearRange(),
       statYear: String(statYear), avgTm1: avg.toFixed(1), stats,
