@@ -51,14 +51,6 @@
     const t = await r.text(); return t ? JSON.parse(t) : null;
   }
   window.recordAstreintes = {
-    /* codes personnels : créés et coupés automatiquement par Supabase selon la liste Équipe */
-    async acces(plan){
-      const r = await Promise.all([ api('astreintes_acces?select=tech_id,nom,code,bloque,vu&actif=is.true&order=nom&plan=eq.' + plan, { method:'GET' }), api('astreintes_reglage?select=code_obligatoire&id=eq.1', { method:'GET' }) ]);
-      return { liste: r[0], obligatoire: !!(r[1][0] && r[1][0].code_obligatoire) };
-    },
-    codeObligatoire(oui){ return api('astreintes_reglage?id=eq.1', { method:'PATCH', body: JSON.stringify({ code_obligatoire: !!oui }) }); },
-    bloquer(plan, tech, oui){ return api('astreintes_acces?plan=eq.' + plan + '&tech_id=eq.' + encodeURIComponent(tech), { method:'PATCH', body: JSON.stringify({ bloque: !!oui }) }); },
-    renouveler(plan, tech){ return api('rpc/astreintes_acces_renouveler', { method:'POST', body: JSON.stringify({ p_plan: plan, p_tech: tech }) }); },
     connexion,
     /* session de 30 jours encore présente sur l'appareil, même si le réseau manque pour la renouveler */
     memorise(){ try{ const s = JSON.parse(localStorage.getItem('record-admin-session') || 'null'); return !!(s && Date.now() < s.fin); }catch(e){ return false; } },

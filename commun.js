@@ -302,19 +302,15 @@
       const r = await fetch('listes.json?v=' + Date.now(), { cache:'no-store' });
       if(!r.ok) return;
       const d = await r.json();
-      lsSet(TECH_KEY, dedupe(d.techniciens));
-      maj();
+      if((d.techniciens || []).length){ lsSet(TECH_KEY, dedupe(d.techniciens)); maj(); }
       statFlush();
     }catch(e){ return; }
-    if(!window.RECORD_SUPABASE_URL || !window.RECORD_SUPABASE_KEY) return;
-    try{
-      const r = await fetch(window.RECORD_SUPABASE_URL + '/rest/v1/listes?id=eq.1&select=techniciens', {
-        headers:{ apikey: window.RECORD_SUPABASE_KEY, Authorization:'Bearer ' + window.RECORD_SUPABASE_KEY }, cache:'no-store'
-      });
-      const d = await r.json();
-      const t = dedupe(d[0] && d[0].techniciens || []);
+    const cloud = async () => {
+      const d = window.recordListes && await window.recordListes(), t = dedupe(d && d.techniciens || []);
       if(t.length){ lsSet(TECH_KEY, t); maj(); }
-    }catch(e){}
+    };
+    window.addEventListener('record-acces', cloud); // appareil lié à l'instant
+    await cloud();
   }
 
   /* ---------- Archives des fiches (PDF + photos) ----------

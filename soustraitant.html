@@ -212,6 +212,7 @@
   .fd-footer-credit .fd-credit-name{font-weight:650;font-size:13.5px;color:var(--ink-soft);margin-top:2px;}
   @media (max-width:560px){ .fd-grid{grid-template-columns:1fr;} .st-res{grid-template-columns:72px minmax(0,1fr) auto;} .st-thumb{width:72px;height:56px;} }
 </style>
+<script src="config.js"></script>
 </head>
 <body>
 <div class="fd-wrap">
@@ -316,8 +317,7 @@
     CAT = [...map.values()]; index(); renderTypes(); renderResults();
   }
   fetch('catalogue-st.json', { cache:'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if(Array.isArray(j) && j.length){ BASE = j; merge(); } }).catch(()=>{});
-  // config.js est chargé APRÈS ce script : on attend la fin du chargement de la page
-  // pour que RECORD_SUPABASE_URL / RECORD_SUPABASE_KEY soient définis.
+  // On attend la fin du chargement de la page pour que RECORD_SUPABASE_URL / RECORD_SUPABASE_KEY soient définis.
   function loadExtra(){
     if(!(window.RECORD_SUPABASE_URL && window.RECORD_SUPABASE_KEY)) return;
     fetch(window.RECORD_SUPABASE_URL + '/rest/v1/catalogue?select=r,d,t,m,c,i,masque', { headers:{ apikey:window.RECORD_SUPABASE_KEY, Authorization:'Bearer ' + window.RECORD_SUPABASE_KEY }, cache:'no-store' })
@@ -535,7 +535,6 @@
   load(); renderTypes(); renderCart(); renderResults(); renderHist();
 })();
 </script>
-<script src="config.js"></script>
 <script src="commun.js"></script>
 <script>try{ RecordCommun.multiMail('f-mail'); }catch(e){}</script>
 </body>
