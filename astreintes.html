@@ -38,6 +38,7 @@
   #status{font-size:14px;color:var(--ink-soft);margin:0 2px 12px;}
   #prochaine:empty,#status:empty{display:none;}
   #status.err{color:var(--red);font-weight:600;}
+  .tm{display:inline-block;padding:1px 8px;border-radius:6px;color:#fff;font-weight:700;border:1px solid rgba(255,255,255,.55);}
   .cal{padding:12px;}
   .cal-tete{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
   .cal-tete h2{flex:1;margin:0;font-size:20px;text-align:center;text-transform:capitalize;}
@@ -57,7 +58,7 @@
   .bande{grid-row:2;align-self:start;z-index:1;margin:36px 2px 8px;min-width:0;min-height:38px;border:0;border-radius:8px;padding:4px 7px;font:inherit;font-size:14px;font-weight:700;line-height:1.15;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;overflow:hidden;}
   .bande b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .bande small{font-family:var(--mono);font-size:11px;font-weight:700;}
-  .bande.pale{opacity:.38;}
+  .bande.pale{opacity:.28;}
   .bande.choisie{box-shadow:0 0 0 2.5px var(--ink);}
   #detail{margin:12px 4px 2px;font-size:15px;min-height:22px;}
   .regle{margin:8px 4px 2px;font-size:13px;color:var(--ink-soft);}
@@ -94,13 +95,13 @@
       </div>
       <div id="grille"></div>
       <div id="detail" role="status"></div>
-      <p class="regle"><b>TM1</b> : lundi 8 h → mardi 17 h, puis jeudi 8 h → lundi 8 h. <b>TM2</b> : mardi 17 h → jeudi 8 h.</p>
+      <p class="regle"><b style="color:#1F4E8C">TM1</b> : lundi 8 h → mardi 17 h, puis jeudi 8 h → lundi 8 h. <b style="color:#C62828">TM2</b> : mardi 17 h → jeudi 8 h.</p>
     </section>
   </main>
 
   <div class="pied">
     <a href="Planning%20Astreinte.dc.html">Responsable : modifier le planning</a>
-    <div class="ver">v2026-12.3</div>
+    <div class="ver">v2026-12.4</div>
   </div>
 </div>
 
@@ -112,8 +113,7 @@
   const ecrire = (k, v) => { try{ v ? localStorage.setItem(k, v) : localStorage.removeItem(k); }catch(e){} };
   ecrire('record-astreintes-code', ''); // ancien code d'accès, plus utilisé
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-  // une couleur par technicien (fond clair, texte foncé)
-  const COUL = [['#CFE0F5','#12365F'],['#FBDDB0','#633B00'],['#CFEBD3','#17492A'],['#E5D5F5','#44206E'],['#FAD0CB','#701B13'],['#C9ECEC','#0B4747'],['#EFE7A8','#4C4300'],['#F6CFE3','#6B1443'],['#D9DEE4','#28323C'],['#DCE8B4','#394A08']];
+  const COUL = { TM1:'#1F4E8C', TM2:'#C62828' };
   let plannings = [], mois = null, choisi = null;
 
   function status(t, err){ $('status').textContent = t || ''; $('status').classList.toggle('err', !!err); }
@@ -144,7 +144,7 @@
   }
   const courant = () => plannings.find(x => x.agence === lire(K.agence)) || plannings[0];
   const creneaux = () => ((courant() || {}).data || {}).creneaux || [];
-  const noms = () => [...new Set(creneaux().map(c => c.n).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const noms = () => [...new Set(creneaux().map(c => c.n).concat(((courant() || {}).data || {}).techs || []).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
   // nom de famille seul (en majuscules dans le planning), initiale ajoutée en cas d'homonyme
   const famille = n => { const m = n.split(/\s+/).filter(x => x.length > 1 && x === x.toUpperCase()); return m.join(' ') || n; };
   function court(n, tous){ const f = famille(n); return tous.filter(x => famille(x) === f).length > 1 ? n[0] + '. ' + f : f; }
@@ -160,7 +160,7 @@
     const c = tous.find(x => new Date(x.d) <= now && new Date(x.f) > now);
     const suite = tous.find(x => new Date(x.d) > now);
     $('now').innerHTML = c
-      ? "<p>D'astreinte en ce moment · " + esc(c.t) + '</p><div class="qui">' + esc(c.n || 'Non attribué') + "</div><p>Jusqu'au " + esc(quand(c.f)) + '</p>'
+      ? "<p>D'astreinte en ce moment · " + '<span class="tm" style="background:' + (COUL[c.t] || COUL.TM1) + '">' + esc(c.t) + '</span></p><div class="qui">' + esc(c.n || 'Non attribué') + "</div><p>Jusqu'au " + esc(quand(c.f)) + '</p>'
       : "<p>D'astreinte en ce moment</p><div class=\"qui\">Pas encore planifié</div>" + (suite ? '<p>Le planning commence ' + esc(quand(suite.d)) + '.</p>' : '<p>Vois avec ton responsable.</p>');
 
     const m = moi && tous.find(x => x.n === moi && new Date(x.f) > now);
@@ -188,7 +188,7 @@
         if(b && b.i === i && b.k + b.n === k) b.n++; else bandes.push({ i, k, n:1 });
       }
       bandes.forEach(b => {
-        const c = tous[b.i], co = COUL[Math.max(0, ns.indexOf(c.n)) % COUL.length], st = c.n ? 'background:' + co[0] + ';color:' + co[1] : 'background:#fff;color:#8C2B25;box-shadow:inset 0 0 0 1.5px #B3403A';
+        const c = tous[b.i], co = COUL[c.t] || COUL.TM1, st = c.n ? 'background:' + co + ';color:#fff' : 'background:#fff;color:' + co + ';box-shadow:inset 0 0 0 1.5px ' + co;
         h += '<button type="button" class="bande' + (moi && c.n !== moi ? ' pale' : '') + (choisi === b.i ? ' choisie' : '') + '" data-i="' + b.i + '" style="grid-column:' + (b.k + 2) + '/span ' + b.n + ';' + st + '" aria-label="' + esc((c.n || 'Non attribué') + ', ' + c.t + ', du ' + quand(c.d) + ' au ' + quand(c.f)) + '"><b>' + esc(c.n ? court(c.n, ns) : 'À définir') + '</b><small>' + esc(c.t) + '</small></button>';
       });
       h += '</div>';
