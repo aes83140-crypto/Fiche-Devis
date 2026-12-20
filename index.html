@@ -436,6 +436,7 @@ if('serviceWorker' in navigator){
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-right:62px;">
       <a href="Fiche Tailles Vetements.dc.html" style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:999px;text-decoration:none;">👕 Vêtements</a>
       <a href="soustraitant.html" style="display:inline-flex;align-items:center;gap:6px;background:rgba(126,176,214,.2);border:1px solid rgba(160,200,230,.38);color:#fff;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:999px;text-decoration:none;"><span style="color:#F2B55C;font-size:14px;line-height:1;">🔧&#xFE0E;</span> Devis sous-traitant</a>
+      <a href="astreintes.html" style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:999px;text-decoration:none;">📅 Astreintes</a>
     </div>
     <button type="button" id="btn-admin" class="fd-admin-btn" title="Administration">⚙️</button>
     <button type="button" id="fd-force-refresh" class="fd-refresh-btn" title="Actualiser la version" aria-label="Actualiser la version">
@@ -505,7 +506,7 @@ if('serviceWorker' in navigator){
 <div class="fd-footer-credit">
   <div class="fd-credit-label">Réalisation</div>
   <div class="fd-credit-name">Christophe BATAILLE</div>
-  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.5</div>
+  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.8</div>
 </div>
 
 <div class="fd-modal hidden" id="help-modal">
@@ -544,6 +545,7 @@ if('serviceWorker' in navigator){
           <option value="Rideaux métalliques">Rideaux métalliques</option>
           <option value="Relevé porte neuve">Relevé porte neuve</option>
           <option value="Dotations vêtements">Dotations vêtements</option>
+          <option value="Planning d'astreinte">Planning d'astreinte</option>
         </select>
       </div>
       <div class="fd-field">
@@ -1271,8 +1273,9 @@ if('serviceWorker' in navigator){
   });
 
   /* Connexion administrateur : e-mail + mot de passe vérifiés par Supabase.
-     Session gardée le temps de l'onglet (environ 1 h) : pas de nouvelle saisie à chaque ouverture. */
+     Session gardée 30 jours sur l'appareil (config.js), jusqu'à « Se déconnecter ». */
   async function adminLogin(){
+    if(window.recordAdminPret) await window.recordAdminPret();
     if(adminToken()) return true;
     if(!sbReady() || !window.recordAdminLogin){
       await askBox('Connexion administrateur indisponible : config.js n\'est pas chargé.', { ok:'OK', cancel:'Fermer' });

@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<script>window.__resources={"https://unpkg.com/react@18.3.1/umd/react.production.min.js":"./lib/react.production.min.js","https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js":"./lib/react-dom.production.min.js"};</script>
+<script src="config.js"></script>
+<script src="astreintes.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f4f1;color:#1d1f22;font-family:'IBM Plex Sans',Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#1f4e8c}a:hover{color:#163a69}
+select,input,button{font-family:inherit}
+</style>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1f4e8c"></rect><text x="50" y="60" text-anchor="middle" font-family="Helvetica,Arial" font-size="28" font-weight="700" fill="#ffffff">TM1</text></svg></template>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-direction:column">
+  <header style="display:flex;align-items:center;gap:28px;padding:14px 24px;background:#1d1f22;color:#f4f4f1;flex-wrap:wrap">
+    <a href="astreintes.html" style="color:#f4f4f1;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;padding:8px 0">← Astreintes</a>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <div style="font-size:16px;font-weight:600;letter-spacing:0.01em">Planning astreinte</div>
+      <div style="font-size:12px;color:#a8aaa6;font-family:'IBM Plex Mono',monospace">{{ client }} · techniciens</div>
+    </div>
+    <nav style="display:flex;gap:4px;flex-wrap:wrap">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+        <button onClick="{{ t.go }}" style="border:0;cursor:pointer;padding:8px 14px;border-radius:6px;font-size:13px;font-weight:500;background:{{ t.bg }};color:{{ t.fg }}">{{ t.label }}</button>
+      </sc-for>
+    </nav>
+    <div style="margin-left:auto;font-size:12px;color:#a8aaa6">{{ toast }}</div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:1px;align-items:flex-end">
+        <span style="font-size:12px;font-weight:600;color:{{ saveColor }}">{{ saveStatus }}</span>
+        <span style="font-size:11px;color:#a8aaa6;font-family:'IBM Plex Mono',monospace">{{ saveSub }}</span>
+        <span style="font-size:10px;color:#8a8c87;font-family:'IBM Plex Mono',monospace">{{ backupLabel }}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px;align-items:flex-end">
+        <button onClick="{{ publier }}" title="Envoyer les astreintes TM1 / TM2 sur les tablettes (sans congés, arrêts ni téléphones)" style="height:30px;padding:0 12px;border:0;border-radius:6px;background:#f4f4f1;color:#1d1f22;font-size:12px;font-weight:700;cursor:pointer">Publier aux techniciens</button>
+        <span style="font-size:11px;color:{{ pubColor }}">{{ pubLabel }}</span>
+      </div>
+      <sc-if value="{{ cloudOff }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ cloudGo }}" style="height:30px;padding:0 12px;border:0;border-radius:6px;background:#f3c27a;color:#1d1f22;font-size:12px;font-weight:600;cursor:pointer">Se connecter</button>
+      </sc-if>
+      <button onClick="{{ exportJson }}" title="Télécharger une copie de sauvegarde" style="height:30px;padding:0 10px;border:1px solid #4a4c48;border-radius:6px;background:transparent;color:#f4f4f1;font-size:12px;cursor:pointer">Enregistrer une copie</button>
+      <button onClick="{{ importJson }}" title="Restaurer depuis une sauvegarde .json" style="height:30px;padding:0 10px;border:1px solid #4a4c48;border-radius:6px;background:transparent;color:#f4f4f1;font-size:12px;cursor:pointer">Restaurer une copie</button>
+    </div>
+  </header>
+
+  <sc-if value="{{ isPlanning }}" hint-placeholder-val="{{ true }}">
+  <main style="padding:20px 24px 40px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:6px">
+        <button onClick="{{ prev }}" style="width:32px;height:32px;border:1px solid #d6d6d1;background:#fff;border-radius:6px;cursor:pointer;font-size:14px">‹</button>
+        <button onClick="{{ goToday }}" style="height:32px;padding:0 12px;border:1px solid #d6d6d1;background:#fff;border-radius:6px;cursor:pointer;font-size:13px">Aujourd'hui</button>
+        <button onClick="{{ next }}" style="width:32px;height:32px;border:1px solid #d6d6d1;background:#fff;border-radius:6px;cursor:pointer;font-size:14px">›</button>
+        <div style="margin-left:8px;font-size:15px;font-weight:600">{{ periodLabel }}</div>
+        <div style="display:flex;margin-left:12px;border:1px solid #d6d6d1;border-radius:6px;overflow:hidden">
+          <sc-for list="{{ nwOpts }}" as="o" hint-placeholder-count="5">
+            <button onClick="{{ o.pick }}" style="height:30px;padding:0 10px;border:0;border-left:1px solid #ecece8;background:{{ o.bg }};color:{{ o.fg }};font-size:12px;cursor:pointer">{{ o.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto">
+        <span style="font-size:12px;color:#62645f;margin-right:4px">Saisie rapide (cliquer-glisser) :</span>
+        <sc-for list="{{ tools }}" as="tl" hint-placeholder-count="7">
+          <button onClick="{{ tl.pick }}" title="{{ tl.name }}" style="height:28px;padding:0 10px;border-radius:5px;cursor:pointer;font-size:12px;font-weight:600;font-family:'IBM Plex Mono',monospace;background:{{ tl.bg }};color:{{ tl.fg }};border:2px solid {{ tl.border }}">{{ tl.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
+      <span style="font-size:13px;font-weight:600">Générer</span>
+      <div style="display:flex;border:1px solid #d6d6d1;border-radius:6px;overflow:hidden">
+        <sc-for list="{{ genModes }}" as="gm" hint-placeholder-count="2">
+          <button onClick="{{ gm.pick }}" title="{{ gm.tip }}" style="height:30px;padding:0 10px;border:0;background:{{ gm.bg }};color:{{ gm.fg }};font-size:12px;cursor:pointer">{{ gm.label }}</button>
+        </sc-for>
+      </div>
+      <button onClick="{{ generate }}" style="height:32px;padding:0 14px;border:0;border-radius:6px;background:#1f4e8c;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Générer la sélection</button>
+      <button onClick="{{ clearRange }}" style="height:32px;padding:0 12px;border:1px solid #d6d6d1;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;cursor:pointer">Vider la sélection</button>
+      <div style="display:flex;gap:8px;margin-left:auto">
+      <button onClick="{{ undo }}" title="Annuler la dernière modification (Ctrl+Z)" style="height:32px;padding:0 14px;border-radius:6px;background:#ffffff;color:#1d1f22;border:1px solid #1d1f22;font-size:13px;font-weight:600;cursor:pointer;opacity:{{ undoOp }};display:flex;align-items:center;gap:7px"><span style="font-size:17px;line-height:1">↶</span>Annuler<span style="min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#1f4e8c;color:#ffffff;font-size:11px;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;justify-content:center">{{ undoN }}</span></button>
+      <button onClick="{{ redo }}" title="Rétablir la modification annulée (Ctrl+Y)" style="height:32px;padding:0 14px;border-radius:6px;background:#ffffff;color:#1d1f22;border:1px solid #1d1f22;font-size:13px;font-weight:600;cursor:pointer;opacity:{{ redoOp }};display:flex;align-items:center;gap:7px">Rétablir<span style="font-size:17px;line-height:1">↷</span><span style="min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#1f4e8c;color:#ffffff;font-size:11px;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;justify-content:center">{{ redoN }}</span></button>
+      </div>
+      <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ clearSel }}" style="height:32px;padding:0 10px;border:0;background:transparent;color:#62645f;font-size:12px;cursor:pointer;text-decoration:underline">Tout désélectionner</button>
+      </sc-if>
+      <div style="flex-basis:100%;font-size:12px;font-weight:600;color:#1f4e8c">{{ selCount }}</div>
+      <sc-if value="{{ hasGenMsg }}" hint-placeholder-val="{{ false }}">
+        <div style="flex-basis:100%;padding:8px 12px;border-radius:6px;font-size:13px;font-weight:600;background:{{ genMsgBg }};color:{{ genMsgFg }}">{{ genMsg }}</div>
+      </sc-if>
+      <span style="font-size:12px;color:#62645f;flex:1;min-width:240px;text-wrap:pretty">Les semaines « Verrouillé » ne sont jamais modifiées. Tient compte des CP, RTT, absences, arrêts et formations, et répartit TM1, week-ends et jours fériés.</span>
+    </div>
+
+    <sc-if value="{{ hasIssues }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:6px;padding:12px 16px;background:#fbe9e6;border:1.5px solid #c0392b;border-radius:8px">
+        <div style="font-size:14px;font-weight:700;color:#8a1f14">⚠ {{ issueCount }}</div>
+        <div style="display:flex;flex-direction:column;gap:2px;max-height:180px;overflow-y:auto">
+          <sc-for list="{{ issues }}" as="i" hint-placeholder-count="2">
+            <button onClick="{{ i.go }}" style="text-align:left;border:0;background:transparent;padding:3px 0;font-size:13px;color:#5c150d;cursor:pointer;text-decoration:underline;text-decoration-color:#e0a49b">{{ i.text }}</button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+    <div style="overflow-x:auto;background:#fff;border:1px solid #e2e2de;border-radius:8px">
+      <div style="min-width:1100px;display:flex;flex-direction:column;user-select:none">
+        <div style="display:grid;grid-template-columns:{{ gridCols }};border-bottom:1px solid #d6d6d1;background:#1d1f22;color:#f4f4f1">
+          <div style="padding:7px 12px;font-size:11px;color:#a8aaa6;text-transform:uppercase;letter-spacing:0.06em">Mois</div>
+          <sc-for list="{{ monthCols }}" as="m" hint-placeholder-count="2">
+            <div style="grid-column:{{ m.span }};padding:7px 10px;border-left:1px solid #4a4c48;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;white-space:nowrap;overflow:hidden">{{ m.label }}</div>
+          </sc-for>
+        </div>
+        <div style="display:grid;grid-template-columns:{{ gridCols }};border-bottom:1px solid #e2e2de;background:#fafaf8">
+          <div style="padding:8px 12px;font-size:11px;color:#62645f;text-transform:uppercase;letter-spacing:0.06em">Semaine</div>
+          <sc-for list="{{ weekCols }}" as="w" hint-placeholder-count="5">
+            <div onClick="{{ w.select }}" title="Cliquer pour sélectionner (Maj+clic : plusieurs semaines d'affilée)" style="grid-column:span 7;padding:8px 10px;border-left:1px solid #e2e2de;display:flex;align-items:baseline;gap:8px;cursor:pointer;user-select:none;background:{{ w.selBg }};color:{{ w.selFg }}">
+              <span style="font-size:14px;line-height:1">{{ w.selMark }}</span>
+              <span style="font-size:13px;font-weight:600">{{ w.label }}</span>
+              <span style="font-size:11px;color:{{ w.selSub }};font-family:'IBM Plex Mono',monospace">{{ w.sub }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:grid;grid-template-columns:{{ gridCols }};border-bottom:1px solid #e2e2de">
+          <div style="padding:6px 12px;display:flex;flex-direction:column;justify-content:center">
+            <span style="font-size:12px;font-weight:700;color:#1f4e8c">TM1</span>
+            <span style="font-size:10px;color:#62645f">Lun 8h→Mar 17h · Jeu 8h→Lun 8h</span>
+          </div>
+          <sc-for list="{{ weekCols }}" as="w" hint-placeholder-count="5">
+            <div style="grid-column:span 7;padding:6px 8px;border-left:1px solid #e2e2de;display:flex;align-items:center;gap:6px">
+              <select value="{{ w.tm1 }}" onChange="{{ w.onTm1 }}" style="flex:1;min-width:0;height:28px;border-radius:5px;font-size:12px;padding:0 6px;background:#fff;border:1.5px solid {{ w.b1 }}">
+                <sc-for list="{{ w.opts1 }}" as="o"><option value="{{ o.v }}">{{ o.l }}</option></sc-for>
+              </select>
+              <button onClick="{{ w.toggleLock }}" title="Verrouiller / libérer cette semaine" style="height:24px;padding:0 8px;border-radius:12px;border:1px solid {{ w.lockBorder }};background:{{ w.lockBg }};color:{{ w.lockFg }};font-size:11px;cursor:pointer;white-space:nowrap">{{ w.lockLabel }}</button>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:grid;grid-template-columns:{{ gridCols }};border-bottom:1px solid #e2e2de">
+          <div style="padding:6px 12px;display:flex;flex-direction:column;justify-content:center">
+            <span style="font-size:12px;font-weight:700;color:#3c74b5">TM2</span>
+            <span style="font-size:10px;color:#62645f">Mar 17h→Jeu 8h</span>
+          </div>
+          <sc-for list="{{ weekCols }}" as="w" hint-placeholder-count="5">
+            <div style="grid-column:span 7;padding:6px 8px;border-left:1px solid #e2e2de;display:flex;align-items:center;gap:6px">
+              <select value="{{ w.tm2 }}" onChange="{{ w.onTm2 }}" style="flex:1;min-width:0;height:28px;border-radius:5px;font-size:12px;padding:0 6px;background:#fff;border:1.5px solid {{ w.b2 }}">
+                <sc-for list="{{ w.opts2 }}" as="o"><option value="{{ o.v }}">{{ o.l }}</option></sc-for>
+              </select>
+              <span style="font-size:11px;color:#c0392b;font-weight:600;white-space:nowrap">{{ w.warn }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:grid;grid-template-columns:{{ gridCols }};border-bottom:1px solid #d6d6d1;background:#fafaf8">
+          <div style="padding:6px 12px;font-size:11px;color:#62645f;text-transform:uppercase;letter-spacing:0.06em;display:flex;align-items:center">Techniciens</div>
+          <sc-for list="{{ dayCols }}" as="d" hint-placeholder-count="35">
+            <div title="{{ d.title }}" style="display:flex;flex-direction:column;align-items:center;padding:4px 0;border-left:1px solid {{ d.line }};background:{{ d.bg }};color:{{ d.fg }};box-shadow:{{ d.shadow }}">
+              <span style="font-size:10px">{{ d.dow }}</span>
+              <span style="font-size:12px;font-weight:600;font-family:'IBM Plex Mono',monospace">{{ d.num }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+          <div style="display:grid;grid-template-columns:{{ gridCols }};border-bottom:1px solid #ecece8;opacity:{{ r.opacity }}">
+            <div draggable="true" onDragStart="{{ r.dragStart }}" onDragOver="{{ r.dragOver }}" onDrop="{{ r.drop }}" onDragEnd="{{ r.dragEnd }}" title="Cliquer-glisser pour déplacer" style="padding:0 6px 0 6px;height:32px;display:flex;align-items:center;gap:6px;cursor:grab;background:{{ r.dragBg }};box-shadow:{{ r.dropLine }};opacity:{{ r.dragOp }}">
+              <span style="flex:none;width:12px;font-size:12px;line-height:1;color:#9a9c97;letter-spacing:-2px">⋮⋮</span>
+              <span style="font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0">{{ r.name }}</span>
+              <span title="Ordre de passage en TM1" style="font-size:10px;color:#62645f;font-family:'IBM Plex Mono',monospace;flex:none">{{ r.rank }}</span>
+            </div>
+            <sc-for list="{{ r.cells }}" as="c">
+              <div onMouseDown="{{ c.down }}" onMouseEnter="{{ c.enter }}" title="{{ c.title }}" style="height:32px;display:flex;align-items:center;justify-content:center;border-left:1px solid {{ c.line }};background:{{ c.bg }};color:{{ c.fg }};box-shadow:{{ c.shadow }};font-size:10px;font-weight:600;font-family:'IBM Plex Mono',monospace;cursor:{{ c.cursor }}">{{ c.label }}</div>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+      <sc-for list="{{ legend }}" as="l" hint-placeholder-count="9">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span style="min-width:30px;height:20px;padding:0 4px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;font-family:'IBM Plex Mono',monospace;background:{{ l.bg }};color:{{ l.fg }};box-shadow:{{ l.shadow }}">{{ l.label }}</span>
+          <span style="font-size:12px;color:#3d3f3b">{{ l.name }}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <section style="background:#fff;border:1px solid #e2e2de;border-radius:8px;overflow:hidden">
+      <div style="padding:12px 16px;border-bottom:1px solid #e2e2de;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+        <span style="font-size:14px;font-weight:600">Équilibre {{ statYear }}</span>
+        <span style="font-size:12px;color:#62645f">Moyenne : {{ avgTm1 }} semaines TM1 par technicien d'astreinte</span>
+      </div>
+      <div style="overflow-x:auto">
+        <div style="min-width:760px">
+          <div style="display:grid;grid-template-columns:200px 70px 70px 90px 90px 110px minmax(160px,1fr);gap:0;padding:8px 16px;font-size:11px;color:#62645f;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #ecece8">
+            <span>Technicien</span><span>TM1</span><span>TM2</span><span>Fériés</span><span>Jours abs.</span><span>Dernière TM1</span><span>Écart à la moyenne</span>
+          </div>
+          <sc-for list="{{ stats }}" as="s" hint-placeholder-count="6">
+            <div style="display:grid;grid-template-columns:200px 70px 70px 90px 90px 110px minmax(160px,1fr);align-items:center;padding:8px 16px;font-size:13px;border-bottom:1px solid #f0f0ec">
+              <span style="font-weight:500">{{ s.name }}</span>
+              <span style="font-family:'IBM Plex Mono',monospace;font-weight:600">{{ s.tm1 }}</span>
+              <span style="font-family:'IBM Plex Mono',monospace">{{ s.tm2 }}</span>
+              <span style="font-family:'IBM Plex Mono',monospace">{{ s.hol }}</span>
+              <span style="font-family:'IBM Plex Mono',monospace">{{ s.absDays }}</span>
+              <span style="font-family:'IBM Plex Mono',monospace;font-size:12px">{{ s.last }}</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="flex:1;height:8px;background:#efefeb;border-radius:4px;overflow:hidden"><div style="height:100%;width:{{ s.pct }};background:#1f4e8c;border-radius:4px"></div></div>
+                <span style="font-size:12px;font-family:'IBM Plex Mono',monospace;min-width:40px;text-align:right;color:{{ s.deltaColor }}">{{ s.delta }}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+  </main>
+  </sc-if>
+
+  <sc-if value="{{ isAbs }}" hint-placeholder-val="{{ false }}">
+  <main style="padding:20px 24px 40px;display:flex;flex-direction:column;gap:16px;max-width:1000px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h2 style="margin:0;font-size:18px;font-weight:600">Congés, absences et arrêts</h2>
+      <p style="margin:0;font-size:13px;color:#62645f;text-wrap:pretty">Saisissez chaque période ici, ou directement dans le planning avec la saisie rapide. Un technicien indisponible ne sera jamais proposé par la génération automatique.</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f">Technicien
+        <select value="{{ form.tech }}" onChange="{{ setFormTech }}" style="height:32px;min-width:200px;border:1px solid #d6d6d1;border-radius:5px;padding:0 8px;font-size:13px;color:#1d1f22;background:#fff">
+          <sc-for list="{{ techOpts }}" as="o"><option value="{{ o.v }}">{{ o.l }}</option></sc-for>
+        </select>
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f">Motif
+        <select value="{{ form.code }}" onChange="{{ setFormCode }}" style="height:32px;min-width:180px;border:1px solid #d6d6d1;border-radius:5px;padding:0 8px;font-size:13px;color:#1d1f22;background:#fff">
+          <sc-for list="{{ codeOpts }}" as="o"><option value="{{ o.v }}">{{ o.l }}</option></sc-for>
+        </select>
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f">Du
+        <input type="date" value="{{ form.du }}" onChange="{{ setFormDu }}" style="height:32px;border:1px solid #d6d6d1;border-radius:5px;padding:0 8px;font-size:13px">
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f">Au (inclus)
+        <input type="date" value="{{ form.au }}" onChange="{{ setFormAu }}" style="height:32px;border:1px solid #d6d6d1;border-radius:5px;padding:0 8px;font-size:13px">
+      </label>
+      <button onClick="{{ addAbs }}" style="height:32px;padding:0 16px;border:0;border-radius:6px;background:#1f4e8c;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Ajouter</button>
+      <span style="font-size:12px;color:#c0392b">{{ formError }}</span>
+    </div>
+    <div style="background:#fff;border:1px solid #e2e2de;border-radius:8px;overflow:hidden">
+      <div style="display:grid;grid-template-columns:minmax(160px,1.4fr) 150px 110px 110px 60px 100px;padding:8px 16px;font-size:11px;color:#62645f;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e2de;background:#fafaf8">
+        <span>Technicien</span><span>Motif</span><span>Du</span><span>Au</span><span>Jours</span><span></span>
+      </div>
+      <sc-if value="{{ noRanges }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:24px 16px;font-size:13px;color:#62645f">Aucune absence saisie.</div>
+      </sc-if>
+      <sc-for list="{{ ranges }}" as="g" hint-placeholder-count="3">
+        <div style="display:grid;grid-template-columns:minmax(160px,1.4fr) 150px 110px 110px 60px 100px;align-items:center;padding:8px 16px;font-size:13px;border-bottom:1px solid #f0f0ec">
+          <span style="font-weight:500">{{ g.name }}</span>
+          <span style="display:flex"><span style="padding:2px 8px;border-radius:3px;font-size:11px;font-weight:600;font-family:'IBM Plex Mono',monospace;background:{{ g.bg }};color:{{ g.fg }}">{{ g.codeName }}</span></span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:12px">{{ g.du }}</span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:12px">{{ g.au }}</span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:12px">{{ g.n }}</span>
+          <span style="display:flex;justify-content:flex-end"><button onClick="{{ g.del }}" style="height:26px;padding:0 10px;border:1px solid #d6d6d1;border-radius:5px;background:#fff;font-size:12px;cursor:pointer;color:#8a1f14">Supprimer</button></span>
+        </div>
+      </sc-for>
+    </div>
+  </main>
+  </sc-if>
+
+  <sc-if value="{{ isTeam }}" hint-placeholder-val="{{ false }}">
+  <main style="padding:20px 24px 40px;display:flex;flex-direction:column;gap:16px;max-width:1000px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h2 style="margin:0;font-size:18px;font-weight:600">Équipe</h2>
+      <p style="margin:0;font-size:13px;color:#62645f">Cochez « Astreinte » pour inclure un technicien dans la rotation.</p>
+    </div>
+    <div style="background:#fff;border:1px solid #e2e2de;border-radius:8px;overflow:hidden">
+      <div style="display:grid;grid-template-columns:1fr 1fr 150px minmax(200px,1.4fr) 90px 50px;gap:8px;padding:8px 16px;font-size:11px;color:#62645f;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e2de;background:#fafaf8">
+        <span>Prénom</span><span>Nom</span><span>Téléphone</span><span>Email</span><span>Astreinte</span><span></span>
+      </div>
+      <sc-for list="{{ team }}" as="m" hint-placeholder-count="8">
+        <div style="display:grid;grid-template-columns:1fr 1fr 150px minmax(200px,1.4fr) 90px 50px;gap:8px;align-items:center;padding:6px 16px;border-bottom:1px solid #f0f0ec">
+          <input value="{{ m.prenom }}" onChange="{{ m.setPrenom }}" style="height:30px;border:1px solid #e2e2de;border-radius:5px;padding:0 8px;font-size:13px;min-width:0">
+          <input value="{{ m.nom }}" onChange="{{ m.setNom }}" style="height:30px;border:1px solid #e2e2de;border-radius:5px;padding:0 8px;font-size:13px;min-width:0">
+          <input value="{{ m.tel }}" onChange="{{ m.setTel }}" style="height:30px;border:1px solid #e2e2de;border-radius:5px;padding:0 8px;font-size:13px;font-family:'IBM Plex Mono',monospace;min-width:0">
+          <input value="{{ m.mail }}" onChange="{{ m.setMail }}" style="height:30px;border:1px solid #e2e2de;border-radius:5px;padding:0 8px;font-size:12px;min-width:0">
+          <button onClick="{{ m.toggle }}" style="height:26px;border-radius:13px;border:1px solid {{ m.tBorder }};background:{{ m.tBg }};color:{{ m.tFg }};font-size:12px;font-weight:600;cursor:pointer">{{ m.tLabel }}</button>
+          <button onClick="{{ m.del }}" title="Retirer" style="height:26px;border:1px solid #e2e2de;border-radius:5px;background:#fff;cursor:pointer;color:#8a1f14;font-size:13px">×</button>
+        </div>
+      </sc-for>
+      <div style="padding:10px 16px"><button onClick="{{ addTech }}" style="height:30px;padding:0 12px;border:1px dashed #b9bab4;border-radius:6px;background:#fafaf8;font-size:13px;cursor:pointer">+ Ajouter un technicien</button></div>
+    </div>
+  </main>
+  </sc-if>
+
+  <sc-if value="{{ isExport }}" hint-placeholder-val="{{ false }}">
+  <main style="padding:20px 24px 40px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h2 style="margin:0;font-size:18px;font-weight:600">Export ASTUS</h2>
+      <p style="margin:0;font-size:13px;color:#62645f">Même format que le fichier d'import ASTUS (3 lignes par semaine : TM1, TM2, TM1). Le CSV s'ouvre dans Excel.</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f">Client
+        <input value="{{ client }}" onChange="{{ setClient }}" style="height:32px;border:1px solid #d6d6d1;border-radius:5px;padding:0 8px;font-size:13px;min-width:180px">
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f">Créé par
+        <input value="{{ createdBy }}" onChange="{{ setCreatedBy }}" style="height:32px;border:1px solid #d6d6d1;border-radius:5px;padding:0 8px;font-size:13px;min-width:180px">
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f">Du
+        <input type="date" value="{{ genFrom }}" onChange="{{ setGenFrom }}" style="height:32px;border:1px solid #d6d6d1;border-radius:5px;padding:0 8px;font-size:13px">
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f">Au
+        <input type="date" value="{{ genTo }}" onChange="{{ setGenTo }}" style="height:32px;border:1px solid #d6d6d1;border-radius:5px;padding:0 8px;font-size:13px">
+      </label>
+      <button onClick="{{ downloadCsv }}" style="height:32px;padding:0 16px;border:0;border-radius:6px;background:#1f4e8c;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Télécharger le CSV</button>
+      <span style="font-size:12px;color:#62645f">{{ expCount }}</span>
+    </div>
+    <div style="overflow-x:auto;background:#fff;border:1px solid #e2e2de;border-radius:8px">
+      <div style="min-width:980px">
+        <div style="display:grid;grid-template-columns:150px 50px 50px 140px 140px 190px 130px minmax(200px,1fr);gap:8px;padding:8px 16px;font-size:11px;color:#62645f;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2e2de;background:#fafaf8">
+          <span>Client</span><span>Sem.</span><span>Type</span><span>Début</span><span>Fin</span><span>Technicien</span><span>Téléphone</span><span>Email</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;padding:10px 8px">
+        <sc-for list="{{ expWeeks }}" as="g" hint-placeholder-count="4">
+        <div style="border:1.5px solid #1d1f22;border-radius:8px;overflow:hidden;background:{{ g.bg }}">
+        <sc-for list="{{ g.rows }}" as="e">
+          <div style="display:grid;grid-template-columns:150px 50px 50px 140px 140px 190px 130px minmax(200px,1fr);gap:8px;padding:6px 8px;font-size:12px;border-top:1px solid {{ e.line }};align-items:center;background:{{ e.rowBg }}">
+            <span>{{ e.client }}</span>
+            <span style="font-family:'IBM Plex Mono',monospace;font-weight:600">{{ e.sem }}</span>
+            <span style="font-family:'IBM Plex Mono',monospace;color:{{ e.typeColor }};font-weight:600">{{ e.type }}</span>
+            <span style="font-family:'IBM Plex Mono',monospace">{{ e.debut }}</span>
+            <span style="font-family:'IBM Plex Mono',monospace">{{ e.fin }}</span>
+            <span style="display:flex;align-items:center;gap:6px;min-width:0">
+              <span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ e.name }}</span>
+              <button onClick="{{ e.copy }}" title="Copier le nom" style="flex:none;height:22px;padding:0 7px;border:1px solid {{ e.copyBorder }};border-radius:4px;background:{{ e.copyBg }};color:{{ e.copyFg }};font-size:11px;cursor:pointer">{{ e.copyLabel }}</button>
+            </span>
+            <span style="font-family:'IBM Plex Mono',monospace">{{ e.tel }}</span>
+            <span style="color:#3d3f3b">{{ e.mail }}</span>
+          </div>
+        </sc-for>
+        </div>
+        </sc-for>
+        </div>
+      </div>
+    </div>
+  </main>
+  </sc-if>
+  <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+  <main style="padding:20px 24px 40px;display:flex;flex-direction:column;gap:16px;max-width:1000px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h2 style="margin:0;font-size:18px;font-weight:600">Paramètres de l'agence</h2>
+      <p style="margin:0;font-size:13px;color:#62645f;text-wrap:pretty">Le planning est enregistré automatiquement en ligne, visible par le compte administrateur seul. Le nom de l'agence et du responsable apparaissent dans l'export ASTUS.</p>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f;flex:1;min-width:220px">Agence (champ « Client » ASTUS)
+        <input value="{{ client }}" onChange="{{ setClient }}" style="height:34px;border:1px solid #d6d6d1;border-radius:5px;padding:0 10px;font-size:14px;color:#1d1f22">
+      </label>
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f;flex:1;min-width:220px">Responsable maintenance (champ « Créé par »)
+        <input value="{{ createdBy }}" onChange="{{ setCreatedBy }}" style="height:34px;border:1px solid #d6d6d1;border-radius:5px;padding:0 10px;font-size:14px;color:#1d1f22">
+      </label>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <span style="font-size:14px;font-weight:600">Importer les techniciens depuis Excel</span>
+        <span style="font-size:12px;color:#62645f;text-wrap:pretty">Copiez les lignes de la feuille LISTE (agence, nom, téléphone, mail…) et collez-les ci-dessous. Une ligne par technicien.</span>
+      </div>
+      <textarea value="{{ pasteText }}" onChange="{{ setPaste }}" placeholder="RECORD LYON	Jean DUPONT	Telephone	06 00 00 00 00	Mail	jean.dupont@record.fr" style="min-height:120px;border:1px solid #d6d6d1;border-radius:5px;padding:8px 10px;font-size:12px;font-family:'IBM Plex Mono',monospace;resize:vertical"></textarea>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <sc-for list="{{ pasteModes }}" as="pm" hint-placeholder-count="2">
+          <button onClick="{{ pm.pick }}" style="height:30px;padding:0 12px;border:1px solid #1d1f22;border-radius:6px;background:{{ pm.bg }};color:{{ pm.fg }};font-size:12px;cursor:pointer">{{ pm.label }}</button>
+        </sc-for>
+        <button onClick="{{ doPaste }}" style="height:30px;padding:0 14px;border:0;border-radius:6px;background:#1f4e8c;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Importer</button>
+        <span style="font-size:12px;color:#62645f">{{ pastePreview }}</span>
+      </div>
+    </div>
+    <sc-if value="{{ hasAutres }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:10px;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
+      <span style="font-size:14px;font-weight:600">Autres plannings en ligne</span>
+      <sc-for list="{{ autres }}" as="a" hint-placeholder-count="1">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span style="flex:1;min-width:180px;font-size:13px">{{ a.nom }}</span>
+          <button onClick="{{ a.ouvrir }}" style="height:32px;padding:0 14px;border:1px solid #1d1f22;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;font-weight:600;cursor:pointer">Ouvrir</button>
+          <button onClick="{{ a.suppr }}" style="height:32px;padding:0 14px;border:1px solid #c0392b;border-radius:6px;background:#fff;color:#a92e21;font-size:13px;font-weight:600;cursor:pointer">Supprimer</button>
+        </div>
+      </sc-for>
+    </div>
+    </sc-if>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
+      <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:260px">
+        <span style="font-size:14px;font-weight:600">Accès des techniciens</span>
+        <span style="font-size:12px;color:#62645f;text-wrap:pretty">Les techniciens consultent les astreintes publiées avec un code commun, sans rien pouvoir modifier. Change-le quand quelqu'un quitte l'équipe.</span>
+      </div>
+      <button onClick="{{ changerCode }}" style="height:32px;padding:0 14px;border:1px solid #1d1f22;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;font-weight:600;cursor:pointer">Changer le code</button>
+      <button onClick="{{ retirer }}" style="height:32px;padding:0 14px;border:1px solid #1d1f22;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;font-weight:600;cursor:pointer">Retirer ce planning des tablettes</button>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
+      <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:260px">
+        <span style="font-size:14px;font-weight:600">Nouvelle agence</span>
+        <span style="font-size:12px;color:#62645f;text-wrap:pretty">Efface techniciens, astreintes et absences pour repartir de zéro. Le planning actuel reste enregistré en ligne.</span>
+      </div>
+      <button onClick="{{ resetAll }}" style="height:32px;padding:0 14px;border:1px solid #c0392b;border-radius:6px;background:#fff;color:#c0392b;font-size:13px;font-weight:600;cursor:pointer">Créer un planning vierge</button>
+    </div>
+  </main>
+  </sc-if>
+  <sc-if value="{{ welcome }}" hint-placeholder-val="{{ false }}">
+  <div style="position:fixed;inset:0;z-index:50;background:rgba(29,31,34,0.72);display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto">
+    <div style="width:100%;max-width:560px;background:#fff;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,0.3);display:flex;flex-direction:column;overflow:hidden">
+      <div style="padding:20px 24px;background:#1d1f22;color:#f4f4f1;display:flex;flex-direction:column;gap:4px">
+        <span style="font-size:18px;font-weight:600">Planning astreinte</span>
+        <span style="font-size:13px;color:#c4c5c1">Bienvenue. Comment voulez-vous commencer ?</span>
+      </div>
+      <div style="padding:20px 24px;display:flex;flex-direction:column;gap:18px">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <span style="font-size:14px;font-weight:600">J'ai déjà un planning</span>
+          <span style="font-size:12px;color:#62645f;text-wrap:pretty">« Se connecter » : votre planning se charge tout seul. « Restaurer » : seulement la première fois, pour reprendre votre ancien fichier. « Version test » : découvrez l'outil avec l'exemple.</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button onClick="{{ cloudGo }}" style="height:36px;padding:0 16px;border:0;border-radius:6px;background:#1f4e8c;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Se connecter et charger mon planning</button>
+            <button onClick="{{ wRestore }}" style="height:36px;padding:0 14px;border:1px solid #d6d6d1;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;cursor:pointer">Restaurer une copie .json</button>
+            <button onClick="{{ wDemo }}" style="height:36px;padding:0 14px;border:1px solid #d6d6d1;border-radius:6px;background:#f4f4f1;color:#1d1f22;font-size:13px;cursor:pointer">Version test (exemple)</button>
+          </div>
+        </div>
+        <div style="height:1px;background:#ecece8"></div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <span style="font-size:14px;font-weight:600">Nouvelle agence</span>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f;flex:1;min-width:200px">Agence
+              <input value="{{ wClient }}" onChange="{{ setWClient }}" placeholder="RECORD LYON" style="height:34px;border:1px solid #d6d6d1;border-radius:5px;padding:0 10px;font-size:14px;color:#1d1f22">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#62645f;flex:1;min-width:200px">Responsable maintenance
+              <input value="{{ wResp }}" onChange="{{ setWResp }}" placeholder="Prénom NOM" style="height:34px;border:1px solid #d6d6d1;border-radius:5px;padding:0 10px;font-size:14px;color:#1d1f22">
+            </label>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px">
+            <button onClick="{{ wNew }}" style="height:36px;padding:0 16px;border:0;border-radius:6px;background:#1d1f22;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Créer le planning de l'agence</button>
+            <span style="font-size:12px;color:#c0392b">{{ wErr }}</span>
+          </div>
+        </div>
+
+      </div>
+      <div style="padding:10px 24px;border-top:1px solid #ecece8;font-size:11px;color:#8a8c87;font-family:'IBM Plex Mono',monospace;display:flex;justify-content:space-between">
+        <span>Réalisation Christophe BATAILLE © 2026</span><span>{{ appVersion }}</span>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+  <footer style="margin-top:auto;position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 24px;border-top:1px solid #e2e2de;font-size:11px;color:#8a8c87;font-family:'IBM Plex Mono',monospace">
+    <span>Réalisation Christophe BATAILLE © 2026</span>
+    <span>{{ appVersion }}</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;periodWeeks&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;4&quot;,&quot;5&quot;,&quot;6&quot;,&quot;8&quot;],&quot;default&quot;:&quot;5&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Affichage&quot;},&quot;tm2Relais&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Règles&quot;}}">
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const mondayOf = s => { const d = parse(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
+const isoWeek = s => { const d = parse(s); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const w1 = new Date(d.getFullYear(), 0, 4); return 1 + Math.round(((d - w1) / 864e5 - 3 + (w1.getDay() + 6) % 7) / 7); };
+const fr = s => { const d = parse(s); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); };
+const wIdx = s => Math.round(parse(s).getTime() / (7 * 864e5));
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const DOW = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return iso(new Date(y, mo - 1, da)); }
+const HOL = {};
+[2025, 2026, 2027, 2028].forEach(y => { const E = easter(y); Object.assign(HOL, { [y + '-01-01']: "Jour de l'an", [addDays(E, 1)]: 'Lundi de Pâques', [y + '-05-01']: 'Fête du travail', [y + '-05-08']: 'Victoire 1945', [addDays(E, 39)]: 'Ascension', [addDays(E, 50)]: 'Lundi de Pentecôte', [y + '-07-14']: 'Fête nationale', [y + '-08-15']: 'Assomption', [y + '-11-01']: 'Toussaint', [y + '-11-11']: 'Armistice', [y + '-12-25']: 'Noël' }); });
+const CODES = {
+  TM1: { l: 'TM1', bg: '#1f4e8c', fg: '#ffffff', name: 'Astreinte TM1' },
+  TM2: { l: 'TM2', bg: '#5b93d3', fg: '#ffffff', name: 'Astreinte TM2 (relais)' },
+  RC: { l: 'RC', bg: '#dbe6f4', fg: '#1f4e8c', name: 'Repos compensateur TM1' },
+  CP: { l: 'CP', bg: '#cfe8d2', fg: '#1e5b2a', name: 'Congés payés' },
+  RTT: { l: 'RTT', bg: '#f4e3a6', fg: '#6b5200', name: 'RTT' },
+  ABS: { l: 'ABS', bg: '#cfe8d2', fg: '#1e5b2a', name: 'Absent (congé, RTT, arrêt, formation…)' },
+  AT: { l: 'AT', bg: '#f3c9c4', fg: '#8a1f14', name: 'Arrêt de travail' },
+  FORM: { l: 'FOR', bg: '#e2d6f2', fg: '#4b2a7a', name: 'Formation' }
+};
+const ABS_CODES = ['CP', 'RTT', 'ABS', 'AT', 'FORM'];
+const TM1_DAYS = [0, 3, 4, 5, 6], TM2_DAYS = [1, 2];
+// Exemple fictif : cette page est publiée en ligne, ne jamais y écrire de vrais noms ni numéros.
+const SEED_TECHS = ['A', 'B', 'C', 'D', 'E', 'F'].map((l, i) => ({ id: 'exemple-' + l.toLowerCase(), prenom: 'Technicien', nom: l, tel: '', mail: '', astreinte: i < 4 }));
+const SEED_WEEKS = (() => { const ids = SEED_TECHS.filter(t => t.astreinte).map(t => t.id), n = ids.length, m = mondayOf(iso(new Date())), o = {}; for (let i = 0; i < 8; i++) o[addDays(m, 7 * (i - 1))] = { tm1: ids[(i + 1) % n], tm2: ids[i % n], locked: true }; return o; })();
+const LS = 'astreinte-planning-v1';
+const APP_VERSION = 'v2026-12.4';
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+    const today = iso(new Date());
+    const mon = mondayOf(today);
+    this.state = {
+      techs: saved.techs || SEED_TECHS, weeks: saved.weeks || SEED_WEEKS, abs: saved.abs || {}, force: (this.lien().id && saved.force) || {},
+      client: saved.client || 'AGENCE EXEMPLE', createdBy: saved.createdBy || '',
+      tab: 'planning', viewStart: addDays(mon, -7), tool: 'none',
+      ...(() => {
+        const ws = Object.keys(saved.weeks || SEED_WEEKS).filter(w => { const v = (saved.weeks || SEED_WEEKS)[w]; return v && (v.tm1 || v.tm2) && v.locked; }).sort();
+        const lastLocked = ws[ws.length - 1];
+        const from = lastLocked && addDays(lastLocked, 7) > mon ? addDays(lastLocked, 7) : addDays(mon, 7);
+        return { genFrom: from, genTo: addDays(from, 7 * 26 - 1) };
+      })(),
+      form: { tech: '', code: 'CP', du: today, au: today }, formError: '', toast: '', fileState: 'none', fileName: '', savedAt: '',
+      pasteText: '', pasteMode: 'add', nWeeks: +(localStorage.getItem('astreinte-nweeks') || 0) || 5, genMode: saved.genMode || 'ordre',
+      welcome: !saved.techs && !localStorage.getItem('astreinte-welcome-done'), wClient: '', wResp: '', wErr: ''
+    };
+    this.painting = false;
+    this.updatedAt = saved.updatedAt || 0;
+    this.onUp = () => { this.painting = false; this.paintDone = null; };
+  }
+  async componentDidMount() {
+    { const s = this.state; this.prevSnap = { welcome: s.welcome, techs: s.techs, weeks: s.weeks, abs: s.abs, force: s.force, client: s.client, createdBy: s.createdBy }; }
+    window.addEventListener('mouseup', this.onUp);
+    this.onKey = e => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = (e.key || '').toLowerCase(), t = e.target, tag = t && t.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); this.undo(); }
+      else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); this.redo(); }
+    };
+    window.addEventListener('keydown', this.onKey);
+    setTimeout(() => this.autoBackup(false), 1500);
+    const g = () => { window.removeEventListener('pointerdown', g, true); setTimeout(() => this.autoBackup(true), 0); };
+    window.addEventListener('pointerdown', g, true);
+    window.addEventListener('pagehide', () => { try { localStorage.setItem(LS, JSON.stringify(this.data())); } catch (e) {} });
+    this.onLeave = e => { if (this.cloudDirty && this.lien().id) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', this.onLeave);
+    this.setState({ fileState: 'unsupported' });
+    this.cloudStart();
+  }
+  componentWillUnmount() { window.removeEventListener('mouseup', this.onUp); window.removeEventListener('keydown', this.onKey); }
+  componentDidUpdate() {
+    const s = this.state, ps = this.prevSnap || s;
+    this.prevSnap = { welcome: s.welcome, techs: s.techs, weeks: s.weeks, abs: s.abs, force: s.force, client: s.client, createdBy: s.createdBy };
+    if (ps.welcome && !s.welcome) try { localStorage.setItem('astreinte-welcome-done', '1'); } catch (e) {}
+    if (s.genMode !== this.lastGenMode) { const ch = this.lastGenMode !== undefined; this.lastGenMode = s.genMode; if (ch) { try { localStorage.setItem(LS, JSON.stringify(this.data())); } catch (e) {} } }
+    if (s.techs !== ps.techs || s.weeks !== ps.weeks || s.abs !== ps.abs || s.force !== ps.force || s.client !== ps.client || s.createdBy !== ps.createdBy) {
+      if (!this.loading) { this.dirty = true; this.updatedAt = Date.now(); this.cloudSoon(); }
+      if (!this.loading && !this.undoing && (s.techs !== ps.techs || s.weeks !== ps.weeks || s.abs !== ps.abs || s.force !== ps.force)) {
+        const now = Date.now();
+        if (!this.undoStack) this.undoStack = [];
+        if (!(this.painting && now - (this.lastPush || 0) < 1500) || !this.undoStack.length) {
+          this.undoStack.push({ techs: ps.techs, weeks: ps.weeks, abs: ps.abs, force: ps.force });
+          this.redoStack = [];
+          if (this.undoStack.length > 60) this.undoStack.shift();
+          setTimeout(() => this.forceUpdate(), 0);
+        }
+        this.lastPush = now;
+      }
+      this.undoing = false;
+      try { localStorage.setItem(LS, JSON.stringify(this.data())); } catch (e) {}
+      if (this.handle && s.fileState === 'ok' && !this.loading) { clearTimeout(this.wt); this.wt = setTimeout(() => this.writeFile(), 100); }
+    }
+  }
+  undo() {
+    const st = this.undoStack || [];
+    if (!st.length) return this.flash('Rien à annuler');
+    const p = st.pop(), s = this.state; this.undoing = true;
+    (this.redoStack = this.redoStack || []).push({ techs: s.techs, weeks: s.weeks, abs: s.abs, force: s.force });
+    this.setState({ techs: p.techs, weeks: p.weeks, abs: p.abs, force: p.force || {} });
+    this.flash('Modification annulée' + (st.length ? ' (encore ' + st.length + ' possible' + (st.length > 1 ? 's' : '') + ')' : ''));
+  }
+  redo() {
+    const rs = this.redoStack || [];
+    if (!rs.length) return this.flash('Rien à rétablir');
+    const p = rs.pop(), s = this.state; this.undoing = true;
+    (this.undoStack = this.undoStack || []).push({ techs: s.techs, weeks: s.weeks, abs: s.abs, force: s.force });
+    this.setState({ techs: p.techs, weeks: p.weeks, abs: p.abs, force: p.force || {} });
+    this.flash('Modification rétablie');
+  }
+  async autoBackup(fromGesture) {
+    if (this.backupDone || !window.showDirectoryPicker) return;
+    const last = +(localStorage.getItem('astreinte-lastbackup') || 0);
+    if (Date.now() - last < 20 * 3600e3) { this.backupDone = true; return; }
+    try {
+      const dir = this.dir || await this.idb('get', null, 'dir'); if (!dir) return;
+      let p = await dir.queryPermission({ mode: 'readwrite' });
+      if (p !== 'granted' && fromGesture) p = await dir.requestPermission({ mode: 'readwrite' });
+      if (p !== 'granted') return;
+      this.dir = dir; this.backupDone = true;
+      const n = new Date(), nm = 'planning-astreinte-auto-' + iso(n) + '_' + pad(n.getHours()) + 'h' + pad(n.getMinutes()) + '.json';
+      const h = await dir.getFileHandle(nm, { create: true }); const w = await h.createWritable(); await w.write(JSON.stringify(this.data(), null, 1)); await w.close();
+      localStorage.setItem('astreinte-lastbackup', String(Date.now()));
+      const autos = []; for await (const [name] of dir.entries()) if (name.startsWith('planning-astreinte-auto-')) autos.push(name);
+      autos.sort(); for (const old of autos.slice(0, Math.max(0, autos.length - 30))) { try { await dir.removeEntry(old); } catch (e) {} }
+      this.setState({ lastBackup: Date.now() });
+      this.flash('Copie de secours automatique : ' + nm);
+    } catch (e) {}
+  }
+  data() { const s = this.state; return { app: 'planning-astreinte', version: 1, appVersion: APP_VERSION, updatedAt: this.updatedAt || 0, genMode: s.genMode, techs: s.techs, weeks: s.weeks, abs: s.abs, force: s.force, client: s.client, createdBy: s.createdBy }; }
+  /* ---------- Enregistrement automatique en ligne ---------- */
+  lien() { try { return JSON.parse(localStorage.getItem('astreinte-lien') || '{}') || {}; } catch (e) { return {}; } }
+  lier(id, maj) { try { localStorage.setItem('astreinte-lien', JSON.stringify({ id, maj: maj || null })); } catch (e) {} }
+  nouveauLien() { this.lier(crypto.randomUUID(), null); }
+  estExemple() { const s = this.state; return s.client === 'AGENCE EXEMPLE' || s.techs.some(t => /^exemple-/.test(t.id)); }
+  aMoi() { return !this.estExemple() && this.state.techs.length > 0; }
+  async cloudStart() {
+    const R = window.recordAstreintes;
+    if (!R || this.cOuvre) return;
+    this.cOuvre = true;
+    try {
+      if (!(await R.connexion())) { this.setState({ cloud: 'off' }); return; }
+      this.setState({ cloud: 'charge' });
+      const rows = await R.liste(), l = this.lien(), moi = this.aMoi();
+      const r = rows.find(x => x.id === l.id) || (moi && rows.find(x => x.client === this.state.client)) || (!moi || !l.id ? rows[0] : null);
+      this.setState({ plannings: rows });
+      if (!r) {
+        this.setState({ cloud: 'ok' });
+        if (moi) { this.nouveauLien(); await this.cloudSave(); } else this.flash('Aucun planning en ligne : restaurez votre fichier une seule fois');
+        return;
+      }
+      await this.cloudOuvrir(r.id, moi && (l.id === r.id || r.client === this.state.client), l);
+    } catch (e) { this.cloudErr(e); }
+    finally { this.cOuvre = false; }
+  }
+  async cloudOuvrir(id, compare, l) {
+    const r = await window.recordAstreintes.ouvrir(id);
+    if (!r) throw new Error('Planning introuvable');
+    if (compare && (this.updatedAt || 0) > (r.data.updatedAt || 0)) {
+      const sur = l.id === r.id && l.maj === r.maj;
+      if (sur || confirm('Ce poste a des modifications plus récentes que le planning en ligne.\n\nOK = garder celles de ce poste\nAnnuler = charger le planning en ligne')) {
+        this.lier(r.id, r.maj); this.setState({ cloud: 'ok', welcome: false }); return this.cloudSave();
+      }
+    }
+    if (this.aMoi()) try { localStorage.setItem('astreinte-avant-chargement', JSON.stringify(this.data())); } catch (e) {}
+    this.lier(r.id, r.maj); this.updatedAt = r.data.updatedAt || 0;
+    this.applyData(r.data, true);
+    this.cloudDirty = false; this.setState({ cloud: 'ok', cloudAt: '', welcome: false });
+    this.flash('Planning chargé');
+  }
+  cloudSoon() {
+    this.cloudDirty = true; clearTimeout(this.ct);
+    this.ct = setTimeout(() => this.cloudSave(), 800);
+  }
+  async cloudSave() {
+    const R = window.recordAstreintes;
+    if (!R || this.cOccupe) { this.cEncore = !!this.cOccupe; return; }
+    if (this.estExemple() || (!this.lien().maj && !this.state.techs.length)) { this.cloudDirty = false; return; }
+    if (window.recordAdminPret) await window.recordAdminPret();
+    if (this.cOccupe) { this.cEncore = true; return; }
+    if (!R.connecte()) return this.setState({ cloud: navigator.onLine ? 'off' : 'err' });
+    let l = this.lien();
+    if (!l.id) { if (this.cOuvre) return; this.nouveauLien(); l = this.lien(); }
+    this.cOccupe = true; this.cloudDirty = false;
+    try {
+      const maj = await R.enregistrer(l.id, this.data(), l.maj);
+      if (this.lien().id !== l.id) return;
+      if (!maj) {
+        this.cloudDirty = true;
+        const r = await R.ouvrir(l.id);
+        if (r && !confirm('Le planning a été modifié sur un autre poste.\n\nOK = charger cette version\nAnnuler = la remplacer par celle affichée ici')) { this.lier(l.id, r.maj); this.cEncore = true; }
+        else if (r) { this.cEncore = false; await this.cloudOuvrir(l.id); }
+        else { this.lier(l.id, null); this.cEncore = true; }
+        return;
+      }
+      this.lier(l.id, maj);
+      const n = new Date(); this.setState({ cloud: 'ok', cloudAt: 'enregistré à ' + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds()) });
+    } catch (e) { this.cloudDirty = true; this.cloudErr(e); }
+    finally { this.cOccupe = false; if (this.cEncore) { this.cEncore = false; this.cloudSoon(); } }
+  }
+  cloudErr(e) {
+    const co = window.recordAstreintes.connecte();
+    this.setState({ cloud: co ? 'err' : 'off' }); this.flash((e && e.message) || 'Enregistrement en ligne impossible');
+    if (co && this.cloudDirty) { clearTimeout(this.ct); this.ct = setTimeout(() => this.cloudSave(), 20000); }
+  }
+  async cloudChanger(id, suppr, nom) {
+    const R = window.recordAstreintes;
+    try {
+      if (suppr && !confirm('Supprimer définitivement le planning en ligne « ' + nom + ' » ?')) return;
+      if (!(await R.connexion())) return;
+      if (suppr) await R.supprimer(id);
+      else { clearTimeout(this.ct); if (this.cloudDirty) await this.cloudSave(); if (this.cloudDirty) return; await this.cloudOuvrir(id); }
+      this.setState({ plannings: await R.liste() });
+    } catch (e) { this.cloudErr(e); }
+  }
+  applyData(d, enLigne) {
+    if (!d || !d.techs || !d.weeks) throw new Error('format');
+    this.undoStack = []; this.redoStack = [];
+    this.loading = true;
+    this.setState({ genMode: d.genMode || this.state.genMode, techs: d.techs, weeks: d.weeks, abs: d.abs || {}, force: (enLigne && d.force) || {}, client: d.client || '', createdBy: d.createdBy || '' }, () => { this.loading = false; });
+  }
+  idb(op, val, key) {
+    key = key || 'file';
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('planning-astreinte', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('h');
+      r.onerror = () => rej(r.error);
+      r.onsuccess = () => { const tx = r.result.transaction('h', op === 'get' ? 'readonly' : 'readwrite'); const st = tx.objectStore('h'); const q = op === 'get' ? st.get(key) : st.put(val, key); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); };
+    });
+  }
+  async loadFromHandle() {
+    const f = await this.handle.getFile(); const txt = await f.text();
+    let d = null;
+    if (txt.trim()) { try { d = JSON.parse(txt); } catch (e) { this.flash('Fichier illisible — non chargé'); return; } }
+    this.setState({ fileState: 'ok', fileName: this.handle.name, welcome: false });
+    if (d && (d.updatedAt || 0) >= (this.updatedAt || 0)) { this.updatedAt = d.updatedAt || 0; this.applyData(d); this.dirty = false; }
+    else { await this.writeFile(true); if (d) this.flash('Modifications récentes reportées dans ' + this.handle.name); }
+  }
+  async writeFile(silent) {
+    try {
+      const w = await this.handle.createWritable(); await w.write(JSON.stringify(this.data(), null, 1)); await w.close();
+      this.dirty = false;
+      const n = new Date(); this.setState({ savedAt: 'enregistré ' + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds()) });
+    } catch (e) {
+      if (e && e.name === 'NotFoundError') return this.fileLost(e);
+      this.setState({ fileState: 'perm' }); if (!silent) this.flash("Échec de l'enregistrement — reconnectez le fichier");
+    }
+  }
+  async pickFile(mode) {
+    if (!window.showSaveFilePicker) return this.flash('Navigateur non compatible — utilisez Chrome ou Edge, ou « Enregistrer une copie »');
+    try {
+      const ask = mode === 'open' ? true : mode === 'create' ? false : confirm('OK = ouvrir un fichier de sauvegarde existant\nAnnuler = créer un nouveau fichier avec les données actuelles');
+      let h;
+      if (ask) { [h] = await window.showOpenFilePicker({ types: [{ description: 'Planning astreinte', accept: { 'application/json': ['.json'] } }] }); }
+      else h = await window.showSaveFilePicker({ suggestedName: 'planning-astreinte.json', types: [{ description: 'Planning astreinte', accept: { 'application/json': ['.json'] } }] });
+      if ((await h.requestPermission({ mode: 'readwrite' })) !== 'granted') return;
+      this.handle = h; await this.idb('put', h);
+      if (ask) await this.loadFromHandle(); else { this.setState({ fileState: 'ok', fileName: h.name }); await this.writeFile(); }
+      this.flash('Sauvegarde automatique activée : ' + h.name);
+    } catch (e) {}
+  }
+  parsePaste(txt) {
+    const KW = /^(telephone|téléphone|tel|mail|email|e-mail)$/i;
+    return (txt || '').split(/\r?\n/).map(l => l.split(/\t|;/).map(c => c.trim()).filter(Boolean)).filter(c => c.length).map(cells => {
+      const mail = cells.find(c => c.includes('@')) || '';
+      const rest = cells.filter(c => c !== mail && !KW.test(c));
+      const tel = rest.find(c => /^\+?[\d .]{8,}$/.test(c) || /sous.?traitant/i.test(c)) || '';
+      const names = rest.filter(c => c !== tel && /[a-zà-ÿ]/i.test(c));
+      const name = names.find(c => { const w = c.split(/\s+/); return w.length >= 2 && w.some(x => x === x.toUpperCase()) && w.some(x => x !== x.toUpperCase()); }) || names[names.length - 1] || '';
+      if (!name) return null;
+      const w = name.split(/\s+/), nom = w.filter(x => x === x.toUpperCase() && /[A-Z]/.test(x)).join(' ') || w[w.length - 1];
+      const prenom = w.filter(x => !nom.split(' ').includes(x)).join(' ');
+      return { prenom, nom, tel, mail };
+    }).filter(Boolean);
+  }
+  doPaste() {
+    const list = this.parsePaste(this.state.pasteText);
+    if (!list.length) return this.flash('Aucun technicien détecté');
+    const mk = (t, i) => ({ id: (t.nom + '-' + t.prenom).toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString(36) + i, ...t, astreinte: true });
+    this.setState(s => ({ techs: s.pasteMode === 'replace' ? list.map(mk) : s.techs.concat(list.map(mk)), pasteText: '' }));
+    this.flash(list.length + ' technicien(s) importé(s)');
+  }
+  resetAll() {
+    if (!confirm('Créer un planning vierge ?\nTechniciens, astreintes et absences repartent de zéro ; le planning actuel reste en ligne.')) return;
+    this.nouveauLien();
+    this.setState({ techs: [], weeks: {}, abs: {}, force: {}, client: 'NOUVELLE AGENCE', createdBy: '' });
+    this.flash('Planning vierge créé — renseignez l\'agence puis importez les techniciens');
+  }
+  armReconnect() {
+    const f = () => { window.removeEventListener('pointerdown', f, true); window.removeEventListener('keydown', f, true); if (this.state.fileState === 'perm') this.reconnect(); };
+    window.addEventListener('pointerdown', f, true); window.addEventListener('keydown', f, true);
+  }
+  async reconnect() {
+    try {
+      if ((await this.handle.requestPermission({ mode: 'readwrite' })) !== 'granted') return;
+      await this.loadFromHandle(); this.flash('Fichier reconnecté');
+    } catch (e) { this.fileLost(e); }
+  }
+  async fileLost(e) {
+    const name = this.handle ? this.handle.name : '';
+    this.handle = null;
+    try { await this.idb('put', null); } catch (x) {}
+    this.setState({ fileState: window.showSaveFilePicker ? 'none' : 'unsupported', fileName: '' });
+    const recreate = confirm('Le fichier de sauvegarde « ' + name + ' » est introuvable (supprimé ou déplacé).\n\nVos données sont toujours dans le navigateur.\n\nOK = recréer un fichier de sauvegarde avec ces données\nAnnuler = continuer sans fichier');
+    if (recreate) this.pickFile('create');
+  }
+  async exportJson() {
+    const name = 'planning-astreinte-copie-' + iso(new Date()) + '.json';
+    if (window.showDirectoryPicker) {
+      try {
+        let dir = this.dir || await this.idb('get', null, 'dir');
+        if (dir && (await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') dir = null;
+        if (!dir) {
+          alert('Choisissez une seule fois le dossier où ranger les copies (par exemple le dossier du planning). Les copies suivantes y seront enregistrées directement.');
+          const opts = { id: 'astreinte-copies', mode: 'readwrite' };
+          if (this.handle) opts.startIn = this.handle;
+          dir = await window.showDirectoryPicker(opts);
+          await this.idb('put', dir, 'dir');
+        }
+        this.dir = dir; setTimeout(() => this.autoBackup(true), 500);
+        const n = new Date(), nm = 'planning-astreinte-copie-' + iso(n) + '_' + pad(n.getHours()) + 'h' + pad(n.getMinutes()) + '.json';
+        const h = await dir.getFileHandle(nm, { create: true });
+        const w = await h.createWritable(); await w.write(JSON.stringify(this.data(), null, 1)); await w.close();
+        this.dirty = false;
+        return this.flash('Copie enregistrée dans « ' + dir.name + ' » : ' + nm);
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const blob = new Blob([JSON.stringify(this.data(), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'planning-astreinte-' + iso(new Date()) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+  }
+  importJson() {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
+    i.onchange = async () => { const f = i.files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (!confirm('Remplacer les données actuelles par « ' + f.name + ' » ?')) return; if (!d.techs || !d.weeks) throw new Error('format'); if ((d.client || '') !== this.state.client || !this.lien().id) { const r = (this.state.plannings || []).find(x => x.client === d.client); if (r) this.lier(r.id, r.maj); else this.nouveauLien(); } this.applyData(d); this.setState({ welcome: false }); this.updatedAt = Date.now(); setTimeout(() => this.cloudSoon(), 60); setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(this.data())); } catch (e) {} if (this.handle && this.state.fileState === 'ok') this.writeFile(); }, 50); this.flash('Données restaurées'); } catch (e) { this.flash('Fichier invalide'); } };
+    i.click();
+  }
+  flash(t) { this.setState({ toast: t }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: '' }), 4000); }
+  absentOn(id, d, abs) { return (abs || this.state.abs)[id + '|' + d]; }
+  conflicts(id, w, role, abs) {
+    const days = role === 'TM1' ? TM1_DAYS : TM2_DAYS;
+    const f = this.state.force || {};
+    return days.map(k => addDays(w, k)).filter(d => this.absentOn(id, d, abs) && !(f[d] && f[d].id !== id));
+  }
+  avail(id, w, role) { return this.conflicts(id, w, role).length === 0; }
+  short(t) { return t ? t.nom + ' ' + (t.prenom[0] || '') + '.' : ''; }
+  rule() { return this.props.tm2Relais ?? true; }
+  setWeek(w, patch) { this.setState(s => ({ weeks: { ...s.weeks, [w]: { tm1: '', tm2: '', ...(s.weeks[w] || {}), ...patch } } })); }
+
+  generate() {
+    const { techs } = this.state;
+    const fail = m => this.setState({ genMsg: m, genOk: false });
+    const selList = (this.state.sel || []).slice().sort(), sel = new Set(selList);
+    if (!selList.length) return fail('Sélectionnez d\'abord les semaines à générer : cliquez sur les en-têtes de semaine (Maj+clic pour plusieurs semaines d\'affilée).');
+    const start = selList[0], end = selList[selList.length - 1];
+    const weeks = { ...this.state.weeks };
+    const elig = techs.filter(t => t.astreinte).map(t => t.id);
+    if (!elig.length) return fail("Aucun technicien d'astreinte : allez dans Équipe (ou Paramètres → Importer) et mettez « Astreinte : Oui ».");
+    if (elig.length < 2) return fail('Il faut au moins 2 techniciens d\'astreinte (un TM1 et un TM2).');
+    let locked = 0;
+    const cnt = {}; elig.forEach(id => cnt[id] = { tm1: 0, tm2: 0, hol: 0, last: -99 });
+    const holIn = w => TM1_DAYS.filter(k => HOL[addDays(w, k)]).length;
+    const count = (w, v) => {
+      if (v.tm1 && cnt[v.tm1]) { cnt[v.tm1].tm1++; cnt[v.tm1].hol += holIn(w); cnt[v.tm1].last = Math.max(cnt[v.tm1].last, wIdx(w)); }
+      if (v.tm2 && cnt[v.tm2]) cnt[v.tm2].tm2++;
+    };
+    const histFrom = addDays(start, -364);
+    Object.entries(weeks).forEach(([w, v]) => { if ((w >= histFrom && w < start) || (w >= start && w <= end && (v.locked || !sel.has(w)))) count(w, v); });
+    const rule = this.rule();
+    let done = 0, empty = 0;
+    if (this.state.genMode === 'ordre') {
+      let queue = elig.slice().reverse();
+      let lastW = null; Object.keys(weeks).sort().forEach(w => { if (w < start && weeks[w].tm1 && elig.includes(weeks[w].tm1)) lastW = w; });
+      if (lastW) { const i = queue.indexOf(weeks[lastW].tm1); queue = queue.slice(i + 1).concat(queue.slice(0, i + 1)); }
+      for (let w = start; w <= end; w = addDays(w, 7)) {
+        const prev = weeks[addDays(w, -7)] || {};
+        if (!sel.has(w)) { const t = (weeks[w] || {}).tm1; if (queue.includes(t)) queue = queue.filter(x => x !== t).concat(t); continue; }
+        if (weeks[w] && weeks[w].locked) { locked++; const t = weeks[w].tm1; if (queue.includes(t)) queue = queue.filter(x => x !== t).concat(t); continue; }
+        const tm1 = queue.find(id => id !== (rule ? prev.tm1 : null) && this.avail(id, w, 'TM1')) || '';
+        if (tm1) queue = queue.filter(x => x !== tm1).concat(tm1);
+        let tm2 = '';
+        if (rule && prev.tm1 && prev.tm1 !== tm1 && elig.includes(prev.tm1) && this.avail(prev.tm1, w, 'TM2')) tm2 = prev.tm1;
+        else tm2 = queue.slice().reverse().find(id => id !== tm1 && this.avail(id, w, 'TM2')) || '';
+        weeks[w] = { tm1, tm2, locked: false };
+        done++; if (!tm1 || !tm2) empty++;
+      }
+      if (!done) return fail('Rien à générer : les ' + locked + ' semaine(s) de la période sont « Verrouillé ». Cliquez sur « Verrouillé » pour les passer en « Libre ».');
+      return this.setState({ weeks, viewStart: start, genOk: !empty, genMsg: '✓ Rotation dans l\'ordre (bas → haut) : ' + done + ' semaine(s) générée(s) (S' + isoWeek(start) + ' → S' + isoWeek(end) + ')' + (locked ? ' · ' + locked + ' verrouillée(s) conservée(s)' : '') + (empty ? ' · ⚠ ' + empty + ' sans technicien disponible' : '') });
+    }
+    for (let w = start; w <= end; w = addDays(w, 7)) {
+      if (!sel.has(w)) continue;
+      if (weeks[w] && weeks[w].locked) { locked++; continue; }
+      const prevTm1 = (weeks[addDays(w, -7)] || {}).tm1;
+      const nextW = addDays(w, 7), nextLocked = weeks[nextW] && weeks[nextW].locked ? weeks[nextW].tm1 : null;
+      let best = '', bs = Infinity;
+      elig.forEach(id => {
+        if (rule && id === prevTm1) return;
+        if (id === nextLocked) return;
+        if (!this.avail(id, w, 'TM1')) return;
+        const c = cnt[id], gap = wIdx(w) - c.last;
+        let s = c.tm1 * 100 + c.hol * 25 + c.tm2 * 8 - Math.min(gap, 26);
+        if (gap <= 2) s += 300;
+        if (holIn(w)) s += c.hol * 40;
+        if (rule && !this.avail(id, nextW, 'TM2')) s += 60;
+        if (s < bs) { bs = s; best = id; }
+      });
+      let tm2 = '';
+      if (rule && prevTm1 && prevTm1 !== best && cnt[prevTm1] && this.avail(prevTm1, w, 'TM2')) tm2 = prevTm1;
+      else {
+        let b2 = Infinity;
+        elig.forEach(id => { if (id === best || !this.avail(id, w, 'TM2')) return; const s = cnt[id].tm2 * 10 + cnt[id].tm1; if (s < b2) { b2 = s; tm2 = id; } });
+      }
+      weeks[w] = { tm1: best, tm2, locked: false };
+      count(w, weeks[w]);
+      done++; if (!best || !tm2) empty++;
+    }
+    if (!done) return fail('Rien à générer : les ' + locked + ' semaine(s) de la période sont « Verrouillé ». Cliquez sur « Verrouillé » pour les passer en « Libre ».');
+    this.setState({ weeks, viewStart: start, genOk: !empty, genMsg: '✓ ' + done + ' semaine(s) générée(s) (S' + isoWeek(start) + ' → S' + isoWeek(end) + ')' + (locked ? ' · ' + locked + ' verrouillée(s) conservée(s)' : '') + (empty ? ' · ⚠ ' + empty + ' sans technicien disponible' : '') });
+  }
+  clearRange() {
+    const sel = new Set(this.state.sel || []);
+    if (!sel.size) return this.setState({ genMsg: 'Sélectionnez d\'abord les semaines à vider (clic sur les en-têtes de semaine).', genOk: false });
+    const nb = Object.keys(this.state.weeks).filter(w => sel.has(w) && !this.state.weeks[w].locked).length;
+    if (!nb) return this.setState({ genMsg: 'Aucune semaine libre à vider dans la sélection (les semaines verrouillées sont protégées).', genOk: false });
+    if (!confirm('⚠ Vider ' + nb + ' semaine(s) libre(s) sélectionnée(s) : ' + [...sel].sort().filter(w => this.state.weeks[w] && !this.state.weeks[w].locked).map(w => 'S' + isoWeek(w)).join(', ') + ' ?\n\nToutes les astreintes TM1 / TM2 non verrouillées de cette période seront effacées.\nLes semaines « Verrouillé » et les absences sont conservées.\n\nCette action est irréversible (pensez à « Enregistrer une copie »).')) return;
+    const weeks = { ...this.state.weeks }; let n = 0;
+    Object.keys(weeks).forEach(w => { if (sel.has(w) && !weeks[w].locked) { delete weeks[w]; n++; } });
+    this.setState({ weeks }); this.flash(n + ' semaine(s) vidée(s)');
+  }
+  paint(id, d) {
+    const tool = this.state.tool; if (tool === 'none') return;
+    this.setState(s => {
+      const abs = { ...s.abs }, force = { ...s.force }, k = id + '|' + d;
+      if (tool === 'ERASE') {
+        if (abs[k]) { delete abs[k]; return { abs }; }
+        if (force[d] && force[d].id === id) { delete force[d]; return { force }; }
+        const w = mondayOf(d), v = s.weeks[w];
+        if (v && (v.tm1 === id || v.tm2 === id)) {
+          const nv = { ...v, locked: true }; if (v.tm1 === id) nv.tm1 = ''; if (v.tm2 === id) nv.tm2 = '';
+          return { weeks: { ...s.weeks, [w]: nv } };
+        }
+        return null;
+      }
+      else if (tool === 'TM1' || tool === 'TM2') {
+        if (this.paintDone && this.paintDone.has(mondayOf(d) + tool)) return null;
+        (this.paintDone = this.paintDone || new Set()).add(mondayOf(d) + tool);
+        const w = mondayOf(d), v0 = { tm1: '', tm2: '', ...(s.weeks[w] || {}) }, key = tool === 'TM1' ? 'tm1' : 'tm2', other = tool === 'TM1' ? 'tm2' : 'tm1';
+        const nv = { ...v0, locked: true };
+        if (v0[key] === id) nv[key] = '';
+        else { nv[key] = id; if (v0[other] === id) nv[other] = ''; }
+        const days = tool === 'TM1' ? [0, 2, 3, 4, 5, 6] : TM2_DAYS;
+        days.forEach(k3 => { const dd = addDays(w, k3); if (force[dd]) delete force[dd]; });
+        return { weeks: { ...s.weeks, [w]: nv }, force };
+      }
+      else abs[k] = tool;
+      return { abs, force };
+    });
+  }
+  ranges() {
+    const by = {};
+    Object.entries(this.state.abs).forEach(([k, c]) => { const [id, d] = k.split('|'); (by[id] = by[id] || []).push([d, c]); });
+    const out = [];
+    Object.entries(by).forEach(([id, list]) => {
+      list.sort((a, b) => a[0] < b[0] ? -1 : 1);
+      let cur = null;
+      list.forEach(([d, c]) => { if (cur && c === cur.code && d === addDays(cur.au, 1)) { cur.au = d; cur.days.push(d); } else { cur = { id, code: c, du: d, au: d, days: [d] }; out.push(cur); } });
+    });
+    return out.sort((a, b) => a.du < b.du ? -1 : a.du > b.du ? 1 : 0);
+  }
+  // Ce qui part sur les tablettes : créneaux et noms seulement
+  pubSig() { const s = this.state; return JSON.stringify([s.client, s.weeks, s.force, s.techs.map(t => [t.id, t.prenom, t.nom])]); }
+  pubLu() { try { return JSON.parse(localStorage.getItem('astreinte-publication') || 'null'); } catch (e) { return null; } }
+  async publier() {
+    const s = this.state, agence = (s.client || '').trim();
+    if (!agence || this.estExemple()) return alert("C'est encore le planning d'exemple.\nOuvre ou restaure ton planning avant de publier.");
+    const en = x => x.slice(6, 10) + '-' + x.slice(3, 5) + '-' + x.slice(0, 2) + 'T' + x.slice(11);
+    const creneaux = this.expRows(addDays(mondayOf(iso(new Date())), -28), '2100-01-01').map(r => ({ w: mondayOf(en(r.debut).slice(0, 10)), t: r.type, n: r.name.trim(), d: en(r.debut), f: en(r.fin) }));
+    if (!creneaux.some(c => c.n)) return alert('Aucune astreinte à publier.');
+    const sig = this.pubSig();
+    try {
+      if (!(await window.recordAstreintes.publier(agence, { v: 1, creneaux }))) return;
+      try { localStorage.setItem('astreinte-publication', JSON.stringify({ sig, le: Date.now() })); } catch (e) {}
+      if (this.cloudDirty) this.cloudSoon();
+      this.flash('Astreintes publiées sur les tablettes');
+    } catch (e) { alert('Publication impossible.\n' + (e && e.message || '')); }
+  }
+  expRows(from, to) {
+    const { weeks, techs, client } = this.state, genFrom = from || this.state.genFrom, genTo = to || this.state.genTo;
+    const T = id => techs.find(t => t.id === id);
+    const start = mondayOf(genFrom || '2000-01-01'), end = mondayOf(genTo || '2100-01-01');
+    const rows = [];
+    const force = this.state.force || {};
+    const at = (w, h) => { const d = addDays(w, Math.floor((h + 8) / 24)), hh = (h + 8) % 24; return fr(d) + ' ' + pad(hh) + ':00'; };
+    const weekSet = new Set(Object.keys(weeks).filter(w => w >= start && w <= end));
+    Object.keys(force).forEach(d => { const w = mondayOf(d); if (w >= start && w <= end) weekSet.add(w); });
+    [...weekSet].sort().forEach(w => {
+      const v = weeks[w] || {}, sem = isoWeek(w), slot = [];
+      for (let h = 0; h < 168; h++) {
+        const f = force[addDays(w, Math.floor(h / 24))];
+        if (f) slot.push({ id: f.id, type: f.type, forced: true });
+        else slot.push(h < 33 || h >= 72 ? { id: v.tm1, type: 'TM1' } : { id: v.tm2, type: 'TM2' });
+      }
+      let first = true;
+      for (let h = 0; h < 168;) {
+        let e = h; while (e < 168 && slot[e].id === slot[h].id && slot[e].type === slot[h].type && !!slot[e].forced === !!slot[h].forced) e++;
+        const t = T(slot[h].id), type = slot[h].type;
+        rows.push({ client, sem: first ? String(sem) : '', type, forced: !!slot[h].forced, debut: at(w, h), fin: at(w, e), name: t ? t.prenom + ' ' + t.nom : '', tel: t ? t.tel : '', mail: t ? t.mail : '', typeColor: type === 'TM1' ? '#1f4e8c' : '#3c74b5' });
+        first = false; h = e;
+      }
+    });
+    return rows;
+  }
+  downloadCsv() {
+    const rows = this.expRows(); if (!rows.length) return this.flash('Rien à exporter sur cette période');
+    const H = ['Client', 'Semaine', 'Type', 'dateDebut', 'dateFin', 'priorite', 'detailAstreinte', 'type1', 'media1', 'type2', 'media2', 'type3', 'media3', 'type4', 'media4', 'Créé par'];
+    const lines = [H.join(';')].concat(rows.map(r => [r.client, r.sem, r.type, r.debut, r.fin, '1', r.name, 'Telephone', r.tel, 'Email', r.mail, '', '', '', '', this.state.createdBy].join(';')));
+    const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'Astreinte-ASTUS-' + (this.state.client || '').replace(/[^A-Za-z0-9]+/g, '-') + '-' + this.state.genFrom + '_' + this.state.genTo + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  renderVals() {
+    const s = this.state;
+    const nW = Number(s.nWeeks || this.props.periodWeeks || 5);
+    const today = iso(new Date());
+    const T = id => s.techs.find(t => t.id === id);
+    const elig = s.techs.filter(t => t.astreinte);
+    const tabs = [['planning', 'Planning'], ['abs', 'Absences'], ['team', 'Équipe'], ['export', 'Export ASTUS'], ['settings', 'Paramètres']].map(([k, l]) => ({ label: l, go: () => this.setState({ tab: k }), bg: s.tab === k ? '#f4f4f1' : 'transparent', fg: s.tab === k ? '#1d1f22' : '#d6d6d1' }));
+
+    const weekList = []; for (let i = 0; i < nW; i++) weekList.push(addDays(s.viewStart, 7 * i));
+    const days = []; weekList.forEach(w => { for (let k = 0; k < 7; k++) days.push(addDays(w, k)); });
+    const endD = days[days.length - 1], sd = parse(s.viewStart), ed = parse(endD);
+    const periodLabel = 'S' + isoWeek(s.viewStart) + ' → S' + isoWeek(weekList[nW - 1]) + ' · ' + sd.getDate() + ' ' + MOIS[sd.getMonth()] + ' – ' + ed.getDate() + ' ' + MOIS[ed.getMonth()] + ' ' + ed.getFullYear();
+    const gridCols = 'minmax(170px,200px) repeat(' + (nW * 7) + ', minmax(24px,1fr))';
+
+    const optsFor = (w, role) => { const vv = s.weeks[w] || {}, excl = role === 'TM1' ? vv.tm2 : vv.tm1; return [{ v: '', l: '— non attribué' }].concat(elig.filter(t => t.id !== excl || t.id === (role === 'TM1' ? vv.tm1 : vv.tm2)).map(t => ({ v: t.id, l: this.short(t) + (this.avail(t.id, w, role) ? '' : ' · indispo') }))); };
+    const weekCols = weekList.map(w => {
+      const v = s.weeks[w] || { tm1: '', tm2: '', locked: false };
+      const c1 = v.tm1 && !this.avail(v.tm1, w, 'TM1'), c2 = v.tm2 && !this.avail(v.tm2, w, 'TM2');
+      const same = v.tm1 && v.tm1 === v.tm2;
+      const missing = !v.tm1 || !v.tm2;
+      const isSel = (s.sel || []).includes(w);
+      return {
+        selBg: isSel ? '#1f4e8c' : 'transparent', selFg: isSel ? '#ffffff' : '#1d1f22', selSub: isSel ? '#dbe6f4' : '#62645f',
+        selMark: isSel ? '☑' : '☐',
+        select: e => this.setState(st2 => {
+          const cur = new Set(st2.sel || []);
+          if (e.shiftKey && this.lastSel) {
+            const [a, b] = [this.lastSel, w].sort(); const on = !cur.has(w);
+            for (let x = a; x <= b; x = addDays(x, 7)) on ? cur.add(x) : cur.delete(x);
+          } else cur.has(w) ? cur.delete(w) : cur.add(w);
+          this.lastSel = w; return { sel: [...cur].sort(), genMsg: '' };
+        }),
+        label: 'S' + isoWeek(w), sub: fr(w).slice(0, 5) + ' → ' + fr(addDays(w, 6)).slice(0, 5),
+        tm1: v.tm1 || '', tm2: v.tm2 || '', opts1: optsFor(w, 'TM1'), opts2: optsFor(w, 'TM2'),
+        b1: c1 || same ? '#c0392b' : v.tm1 ? '#1f4e8c' : '#d6d6d1', b2: c2 || same ? '#c0392b' : v.tm2 ? '#5b93d3' : '#d6d6d1',
+        warn: c1 || c2 ? 'Conflit absence' : same ? 'Même technicien' : missing && s.weeks[w] ? 'Non couvert' : '',
+        onTm1: e => { const x = e.target.value; if (x && x === v.tm2) return this.flash('Ce technicien est déjà TM2 cette semaine'); this.setWeek(w, { tm1: x, locked: true }); },
+        onTm2: e => { const x = e.target.value; if (x && x === v.tm1) return this.flash('Ce technicien est déjà TM1 cette semaine'); this.setWeek(w, { tm2: x, locked: true }); },
+        toggleLock: () => this.setWeek(w, { locked: !v.locked }),
+        lockLabel: v.locked ? 'Verrouillé' : 'Libre', lockBg: v.locked ? '#1d1f22' : '#ffffff', lockFg: v.locked ? '#ffffff' : '#62645f', lockBorder: v.locked ? '#1d1f22' : '#d6d6d1'
+      };
+    });
+    const nobody = d => { const fo = (s.force || {})[d]; if (fo && !s.abs[fo.id + '|' + d]) return false; return elig.length > 0 && elig.every(t => s.abs[t.id + '|' + d]); };
+    const JJ = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+    const issues = [];
+    const scanFrom = [s.genFrom ? mondayOf(s.genFrom) : weekList[0], weekList[0]].sort()[0];
+    const scanTo = [s.genTo ? mondayOf(s.genTo) : weekList[nW - 1], weekList[nW - 1]].sort()[1];
+    for (let w = scanFrom; w <= scanTo; w = addDays(w, 7)) {
+      const v = s.weeks[w] || {}, S = 'S' + isoWeek(w), go = () => this.setState({ viewStart: w });
+      for (let k = 0; k < 7; k++) { const d = addDays(w, k); if (nobody(d)) issues.push({ text: S + ' · ' + JJ[k] + ' ' + fr(d).slice(0, 5) + ' — tous les techniciens sont absents : astreinte impossible', go }); }
+      [['TM1', v.tm1], ['TM2', v.tm2]].forEach(([role, id]) => {
+        if (!id) { if (s.weeks[w]) issues.push({ text: S + ' — ' + role + ' non attribuée' + (elig.some(t => this.avail(t.id, w, role)) ? '' : ' : aucun technicien disponible'), go }); return; }
+        const c = this.conflicts(id, w, role);
+        if (c.length) issues.push({ text: S + ' — ' + this.short(T(id)) + ' (' + role + ') absent le ' + c.map(d => JJ[(parse(d).getDay() + 6) % 7] + ' ' + fr(d).slice(0, 5)).join(', '), go });
+      });
+    }
+    const dayCols = days.map((d, i) => {
+      const k = i % 7, hol = HOL[d], we = k >= 5, nb = nobody(d);
+      return { shadow: hol ? 'inset 0 0 0 2px #c0392b' : 'none', dow: DOW[k], num: String(parse(d).getDate()), title: nb ? 'Aucun technicien disponible' : hol ? hol + ' (non travaillé)' : '', bg: nb ? '#c0392b' : hol ? '#f7dccb' : d === today ? '#1d1f22' : we ? '#ecece7' : 'transparent', fg: nb || d === today ? '#ffffff' : hol ? '#8a3b12' : '#3d3f3b', line: k === 0 ? '#d6d6d1' : '#ecece8' };
+    });
+    const ordered = elig;
+    const move = (t, dir) => this.setState(st2 => {
+      const all = st2.techs.slice(), el = all.filter(x => x.astreinte), i = el.findIndex(x => x.id === t.id), o = el[i + dir];
+      if (!o) return null;
+      const a = all.findIndex(x => x.id === t.id), b = all.findIndex(x => x.id === o.id);
+      [all[a], all[b]] = [all[b], all[a]]; return { techs: all };
+    });
+    const dropOn = (targetId, after) => this.setState(st2 => {
+      const src = st2.dragId; if (!src || src === targetId) return { dragId: null, dragOver: null };
+      const all = st2.techs.slice(), moved = all.find(x => x.id === src);
+      const rest = all.filter(x => x.id !== src); let ti = rest.findIndex(x => x.id === targetId); if (after) ti++;
+      rest.splice(ti, 0, moved); return { techs: rest, dragId: null, dragOver: null };
+    });
+    const rows = ordered.map((t, ri) => ({
+      dragStart: e => { e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', t.id); } catch (x) {} this.setState({ dragId: t.id }); },
+      dragOver: e => { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2, k = t.id + (after ? ':a' : ':b'); if (s.dragOver !== k) this.setState({ dragOver: k }); },
+      drop: e => { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); dropOn(t.id, e.clientY > r.top + r.height / 2); },
+      dragEnd: () => this.setState({ dragId: null, dragOver: null }),
+      dragBg: s.dragId === t.id ? '#eef3fa' : 'transparent', dragOp: s.dragId === t.id ? '0.5' : '1',
+      dropLine: s.dragId && s.dragId !== t.id && s.dragOver === t.id + ':b' ? 'inset 0 3px 0 #1f4e8c' : s.dragId && s.dragId !== t.id && s.dragOver === t.id + ':a' ? 'inset 0 -3px 0 #1f4e8c' : 'none',
+      rank: s.genMode === 'ordre' ? String(ordered.length - ri) : '',
+      name: t.nom + ' ' + t.prenom, opacity: t.astreinte ? '1' : '0.6', badge: t.astreinte ? '' : 'hors rot.',
+      cells: days.map((d, i) => {
+        const k = i % 7, w = days[i - k], v = s.weeks[w] || {};
+        let role = '';
+        if (v.tm1 === t.id) { const fm = (s.force || {})[w]; role = TM1_DAYS.includes(k) ? 'TM1' : k === 2 && !(fm && fm.id !== t.id) ? 'RC' : ''; }
+        if (v.tm2 === t.id && TM2_DAYS.includes(k)) role = 'TM2';
+        const fo = (s.force || {})[d], forced = fo && fo.id === t.id;
+        if (fo && !forced && (role === 'TM1' || role === 'TM2')) role = '';
+        if (forced) role = fo.type;
+        const a = s.abs[t.id + '|' + d], conflict = a && (role === 'TM1' || role === 'TM2');
+        const code = conflict || !a ? role : a, C = CODES[code];
+        const we = k >= 5, hol = HOL[d];
+        return {
+          label: C ? C.l : hol ? 'F' : '', title: (C ? C.name : '') + (conflict ? ' — technicien absent ce jour' : '') + (hol ? ' · ' + hol + ' (férié non travaillé)' : ''),
+          bg: C ? C.bg : hol ? '#fbeee5' : we ? '#f4f4f0' : '#ffffff', fg: C ? C.fg : hol ? '#c0392b' : '#1d1f22',
+          shadow: conflict || (hol && !C) ? 'inset 0 0 0 2px #c0392b' : hol ? 'inset 0 0 0 2px #c0392b' : 'none', line: k === 0 ? '#d6d6d1' : '#f0f0ec',
+          cursor: s.tool === 'none' ? 'default' : 'crosshair',
+          down: e => { if (s.tool === 'none') return; e.preventDefault(); this.painting = true; this.paint(t.id, d); },
+          enter: () => { if (this.painting) this.paint(t.id, d); }
+        };
+      })
+    }));
+    const toolDefs = [['none', 'Aucun', 'Désactiver la saisie'], ['ABS', 'Absent', 'Absent : congé, RTT, arrêt, formation…'], ['TM1', 'TM1', 'Clic sur un jour : met ce technicien en TM1 toute la semaine (lun 8h→mar 17h + jeu 8h→lun 8h, RC le mercredi). Re-clic : l\'enlève.'], ['TM2', 'TM2', 'Clic sur un jour : met ce technicien en TM2 toute la semaine (mar 17h → jeu 8h). Re-clic : l\'enlève.'], ['ERASE', 'Gomme', 'Effacer une case : absence, ou TM1/TM2 de la semaine']];
+    const TOOL_COL = { ABS: { bg: '#cfe8d2', fg: '#1e5b2a' } };
+    const tools = toolDefs.map(([c, l, n]) => { const C = TOOL_COL[c] || CODES[c]; const on = s.tool === c; return { label: l, name: n, pick: () => this.setState({ tool: c }), bg: C ? C.bg : '#ffffff', fg: C ? C.fg : '#3d3f3b', border: on ? '#1d1f22' : C ? C.bg : '#d6d6d1' }; });
+    const legend = ['TM1', 'TM2', 'RC', 'ABS'].map(c => ({ label: CODES[c].l, name: CODES[c].name, bg: CODES[c].bg, fg: CODES[c].fg, shadow: 'none' }))
+      .concat([{ label: 'TM1', name: 'Conflit : technicien absent', bg: CODES.TM1.bg, fg: '#ffffff', shadow: 'inset 0 0 0 2px #c0392b' }, { label: 'F', name: 'Jour férié (non travaillé)', bg: '#fbeee5', fg: '#c0392b', shadow: 'inset 0 0 0 2px #c0392b' }]);
+    const MOISL = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+    const monthCols = [];
+    days.forEach(d => { const p = parse(d), key = p.getFullYear() + '-' + p.getMonth(), last = monthCols[monthCols.length - 1]; if (last && last.key === key) last.n++; else monthCols.push({ key, n: 1, label: MOISL[p.getMonth()] + ' ' + p.getFullYear() }); });
+    monthCols.forEach(m => { m.span = 'span ' + m.n; if (m.n < 4) m.label = m.label.slice(0, 3) + '.'; });
+    const fs = s.fileState;
+    const cl = s.cloud, lie = !!this.lien().id && !this.estExemple();
+    const saveStatus = cl === 'ok' && lie ? 'Enregistrement automatique' : cl === 'charge' ? 'Chargement…' : cl === 'err' ? 'En attente de réseau' : cl === 'ok' ? 'Connecté' : 'Non connecté';
+    const saveSub = cl === 'ok' && lie ? (s.cloudAt || 'planning en ligne') : 'données sur ce poste';
+
+    const statYear = parse(addDays(s.viewStart, 14)).getFullYear();
+    const st = {}; elig.forEach(t => st[t.id] = { tm1: 0, tm2: 0, hol: 0, abs: 0, last: '' });
+    Object.entries(s.weeks).forEach(([w, v]) => {
+      if (parse(w).getFullYear() !== statYear) return;
+      if (st[v.tm1]) { st[v.tm1].tm1++; st[v.tm1].hol += TM1_DAYS.filter(k => HOL[addDays(w, k)]).length; if (w > st[v.tm1].last) st[v.tm1].last = w; }
+      if (st[v.tm2]) st[v.tm2].tm2++;
+    });
+    Object.keys(s.abs).forEach(k => { const [id, d] = k.split('|'); if (st[id] && d.startsWith(String(statYear))) st[id].abs++; });
+    const totals = elig.map(t => st[t.id].tm1), avg = totals.length ? totals.reduce((a, b) => a + b, 0) / totals.length : 0, mx = Math.max(1, ...totals);
+    const stats = elig.map(t => { const x = st[t.id], dl = x.tm1 - avg; return { name: t.nom + ' ' + t.prenom, tm1: String(x.tm1), tm2: String(x.tm2), hol: String(x.hol), absDays: String(x.abs), last: x.last ? 'S' + isoWeek(x.last) + ' · ' + fr(x.last).slice(0, 5) : '—', pct: (x.tm1 / mx * 100) + '%', delta: (dl > 0 ? '+' : '') + dl.toFixed(1), deltaColor: Math.abs(dl) >= 2 ? '#c0392b' : '#62645f' }; });
+
+    const ranges = this.ranges().map(g => { const t = T(g.id); return { name: t ? t.nom + ' ' + t.prenom : g.id, codeName: CODES[g.code] ? CODES[g.code].name : g.code, bg: CODES[g.code] ? CODES[g.code].bg : '#eee', fg: CODES[g.code] ? CODES[g.code].fg : '#333', du: fr(g.du), au: fr(g.au), n: String(g.days.length), del: () => this.setState(st2 => { const abs = { ...st2.abs }; g.days.forEach(d => delete abs[g.id + '|' + d]); return { abs }; }) }; });
+    const form = { ...s.form, tech: s.form.tech || (s.techs[0] && s.techs[0].id) || '' };
+    const setF = key => e => this.setState({ form: { ...form, [key]: e.target.value }, formError: '' });
+
+    const updT = (id, patch) => this.setState(st2 => ({ techs: st2.techs.map(t => t.id === id ? { ...t, ...patch } : t) }));
+    const team = s.techs.map(t => ({
+      prenom: t.prenom, nom: t.nom, tel: t.tel, mail: t.mail,
+      setPrenom: e => updT(t.id, { prenom: e.target.value }), setNom: e => updT(t.id, { nom: e.target.value }),
+      setTel: e => updT(t.id, { tel: e.target.value }), setMail: e => updT(t.id, { mail: e.target.value }),
+      toggle: () => updT(t.id, { astreinte: !t.astreinte }), tLabel: t.astreinte ? 'Oui' : 'Non',
+      tBg: t.astreinte ? '#1f4e8c' : '#ffffff', tFg: t.astreinte ? '#ffffff' : '#62645f', tBorder: t.astreinte ? '#1f4e8c' : '#d6d6d1',
+      del: () => { if (confirm('Retirer ' + t.prenom + ' ' + t.nom + ' ?')) this.setState(st2 => ({ techs: st2.techs.filter(x => x.id !== t.id) })); }
+    }));
+    const expRows = s.tab === 'export' ? this.expRows() : [];
+    const expWeeks = [];
+    const groups = []; expRows.forEach(r => { if (r.sem || !groups.length) groups.push([]); groups[groups.length - 1].push(r); });
+    groups.forEach((g, gi) => expWeeks.push({ bg: gi % 2 ? '#fafaf8' : '#ffffff', rows: g.map((r, j) => { const i = expRows.indexOf(r) - j; const key = i + j, done = s.copied === key; return { ...r, line: j ? '#ecece8' : 'transparent', rowBg: r.forced ? '#fdf3d6' : r.type === 'TM2' ? '#e3edf9' : 'transparent', type: r.forced ? r.type + ' ★' : r.type, copyLabel: done ? 'Copié' : 'Copier', copyBg: done ? '#1e5b2a' : '#ffffff', copyFg: done ? '#ffffff' : '#3d3f3b', copyBorder: done ? '#1e5b2a' : '#d6d6d1', copy: () => { if (!r.name) return; const ok = () => { this.setState({ copied: key }); clearTimeout(this.ct); this.ct = setTimeout(() => this.setState({ copied: null }), 1500); }; if (navigator.clipboard) navigator.clipboard.writeText(r.name).then(ok, () => { const t = document.createElement('textarea'); t.value = r.name; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); ok(); }); } }; }) }));
+
+    return {
+      tabs, toast: s.toast, client: s.client, createdBy: s.createdBy,
+      isPlanning: s.tab === 'planning', isAbs: s.tab === 'abs', isTeam: s.tab === 'team', isExport: s.tab === 'export',
+      prev: () => this.setState({ viewStart: addDays(s.viewStart, -7 * (nW - 1)) }),
+      next: () => this.setState({ viewStart: addDays(s.viewStart, 7 * (nW - 1)) }),
+      goToday: () => this.setState({ viewStart: addDays(mondayOf(today), -7) }),
+      issues, hasIssues: issues.length > 0, issueCount: issues.length + ' problème(s) de couverture',
+      welcome: !!s.welcome, wClient: s.wClient, wResp: s.wResp, wErr: s.wErr, canFile: !!window.showSaveFilePicker,
+      setWClient: e => this.setState({ wClient: e.target.value, wErr: '' }), setWResp: e => this.setState({ wResp: e.target.value, wErr: '' }),
+      wRestore: () => { this.importJson(); },
+      wNew: async () => {
+        if (!s.wClient.trim()) return this.setState({ wErr: "Indiquez le nom de l'agence" });
+        this.nouveauLien();
+        this.setState({ techs: [], weeks: {}, abs: {}, client: s.wClient.trim().toUpperCase(), createdBy: s.wResp.trim(), welcome: false, tab: 'settings' });
+        this.flash('Agence créée — importez vos techniciens');
+      },
+      wDemo: () => { this.setState({ welcome: false }); try { localStorage.setItem(LS, JSON.stringify(this.data())); } catch (e) {} },
+      appVersion: APP_VERSION, isSettings: s.tab === 'settings',
+      pasteText: s.pasteText, setPaste: e => this.setState({ pasteText: e.target.value }),
+      pasteModes: [['add', 'Ajouter à la liste'], ['replace', 'Remplacer la liste']].map(([k, l]) => ({ label: l, pick: () => this.setState({ pasteMode: k }), bg: s.pasteMode === k ? '#1d1f22' : '#ffffff', fg: s.pasteMode === k ? '#ffffff' : '#3d3f3b' })),
+      pastePreview: this.parsePaste(s.pasteText).length + ' technicien(s) détecté(s)',
+      doPaste: () => this.doPaste(), resetAll: () => this.resetAll(),
+      monthCols, saveStatus, saveSub, saveColor: cl === 'ok' ? '#9fd8a6' : '#f3c27a',
+      cloudOff: cl === 'off' || !cl, cloudGo: () => this.cloudStart(),
+      autres: (s.plannings || []).filter(x => x.id !== this.lien().id).map(x => ({ nom: x.client || 'Sans nom', ouvrir: () => this.cloudChanger(x.id), suppr: () => this.cloudChanger(x.id, true, x.client || 'Sans nom') })),
+      hasAutres: (s.plannings || []).some(x => x.id !== this.lien().id),
+      exportJson: () => this.exportJson(), importJson: () => this.importJson(),
+      redo: () => this.redo(), redoN: String((this.redoStack || []).length), redoOp: '1',
+      undo: () => this.undo(), undoN: String((this.undoStack || []).length), undoOp: '1',
+      backupLabel: (() => { const t = s.lastBackup || +(localStorage.getItem('astreinte-lastbackup') || 0); if (!t) return 'copie auto : choisissez un dossier via « Enregistrer une copie »'; const d = new Date(t); return 'dernière copie auto : ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); })(),
+      nwOpts: [4, 5, 8, 13, 26].map(n => ({ label: n === 13 ? '3 mois' : n === 26 ? '6 mois' : n + ' sem.', pick: () => { try { localStorage.setItem('astreinte-nweeks', String(n)); } catch (e) {} this.setState({ nWeeks: n }); }, bg: nW === n ? '#1d1f22' : '#ffffff', fg: nW === n ? '#ffffff' : '#3d3f3b' })),
+      periodLabel, gridCols, weekCols, dayCols, rows, tools, legend,
+      genFrom: s.genFrom, genTo: s.genTo,
+      selCount: (s.sel || []).length ? (s.sel.length + ' semaine(s) sélectionnée(s) : ' + s.sel.map(w => 'S' + isoWeek(w)).join(', ')) : 'Aucune semaine sélectionnée — cliquez sur les en-têtes de semaine (Maj+clic = plusieurs d\'affilée)',
+      hasSel: (s.sel || []).length > 0, clearSel: () => this.setState({ sel: [], genMsg: '' }),
+      setGenFrom: e => this.setState({ genFrom: e.target.value }), setGenTo: e => this.setState({ genTo: e.target.value }),
+      genModes: [['ordre', 'Rotation dans l\'ordre', 'TM1 dans l\'ordre de la liste, du bas vers le haut (cliquer-glisser les noms pour réordonner). Le TM1 de la semaine passe TM2 la suivante.'], ['equilibre', 'Équilibré auto', 'Répartit au mieux selon les compteurs (TM1, fériés, TM2).']].map(([k, l, tip]) => ({ label: l, tip, pick: () => this.setState({ genMode: k }), bg: s.genMode === k ? '#1d1f22' : '#ffffff', fg: s.genMode === k ? '#ffffff' : '#3d3f3b' })),
+      generate: () => { try { this.generate(); } catch (e) { console.error(e); this.setState({ genMsg: 'Erreur pendant la génération : ' + (e && e.message), genOk: false }); } },
+      genMsg: s.genMsg || '', hasGenMsg: !!s.genMsg, genMsgBg: s.genOk ? '#e3f1e5' : '#fbe9e6', genMsgFg: s.genOk ? '#1e5b2a' : '#8a1f14', clearRange: () => this.clearRange(),
+      statYear: String(statYear), avgTm1: avg.toFixed(1), stats,
+      form, formError: s.formError, ranges, noRanges: ranges.length === 0,
+      techOpts: s.techs.map(t => ({ v: t.id, l: t.nom + ' ' + t.prenom })),
+      codeOpts: ABS_CODES.map(c => ({ v: c, l: CODES[c].name })),
+      setFormTech: setF('tech'), setFormCode: setF('code'), setFormDu: setF('du'), setFormAu: setF('au'),
+      addAbs: () => {
+        if (!form.tech || !form.du || !form.au) return this.setState({ formError: 'Champs manquants' });
+        if (form.au < form.du) return this.setState({ formError: 'La date de fin précède la date de début' });
+        const abs = { ...s.abs }; let n = 0;
+        for (let d = form.du; d <= form.au; d = addDays(d, 1)) { abs[form.tech + '|' + d] = form.code; n++; if (n > 400) break; }
+        this.setState({ abs, formError: '' }); this.flash(n + ' jour(s) ajouté(s)');
+      },
+      team, addTech: () => { const id = 't' + Date.now(); this.setState(st2 => ({ techs: st2.techs.concat({ id, prenom: '', nom: 'NOUVEAU', tel: '', mail: '', astreinte: true }) })); },
+      setClient: e => this.setState({ client: e.target.value }), setCreatedBy: e => this.setState({ createdBy: e.target.value }),
+      ...(() => {
+        const pb = this.pubLu(), ok = pb && pb.sig === this.pubSig(), d = pb && new Date(pb.le);
+        return { pubLabel: !pb ? 'Pas encore publié' : ok ? 'Publié le ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' à ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : 'Modifié depuis la publication', pubColor: ok ? '#9fd8a6' : '#f3c27a' };
+      })(),
+      publier: () => this.publier(),
+      changerCode: async () => { try { if (await window.recordAstreintes.changerCode()) this.flash('Nouveau code enregistré'); } catch (e) { alert(e.message); } },
+      retirer: async () => {
+        if (!confirm('Retirer « ' + s.client + ' » des tablettes ?\nTon planning ici ne change pas.')) return;
+        try { if (await window.recordAstreintes.retirer((s.client || '').trim())) { localStorage.removeItem('astreinte-publication'); this.flash('Planning retiré des tablettes'); } } catch (e) { alert(e.message); }
+      },
+      expWeeks, expCount: expRows.length + ' ligne(s)', downloadCsv: () => this.downloadCsv()
+    };
+  }
+}
+</script>
+</body>
+</html>

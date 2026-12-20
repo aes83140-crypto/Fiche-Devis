@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Astreintes — RECORD</title>
+<script src="config.js"></script>
+<style>
+  :root{
+    --bg:#EDEFF3; --surface:#FFFFFF; --surface-2:#F6F8FA; --ink:#12171C; --ink-soft:#5A646E;
+    --steel:#1E3448; --steel-2:#2F5674; --steel-soft:#E9EEF3; --line:#E3E6EB; --line-2:#CCD3DB;
+    --amber:#C8811A; --amber-dark:#80500B; --amber-soft:#FCF3E2; --red:#B3403A;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --r:16px; --shadow:0 1px 2px rgba(18,23,28,.05),0 12px 30px -20px rgba(18,23,28,.45);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);}
+  body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.45;}
+  .wrap{max-width:780px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom));}
+  header{display:flex;align-items:center;gap:14px;margin:0 0 14px;}
+  header a{display:flex;align-items:center;min-height:44px;color:var(--steel-2);text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;}
+  h1{font-size:21px;margin:0;color:var(--steel);flex:1;letter-spacing:-.01em;}
+  h2{font-size:16px;margin:22px 2px 10px;color:var(--steel);}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;margin-bottom:14px;}
+  .now{background:var(--steel);color:#fff;border:0;border-bottom:3px solid var(--amber);}
+  .now p{margin:0;font-size:14px;color:#D5DEE6;}
+  .now .qui{font-size:25px;font-weight:700;line-height:1.2;margin:4px 0 6px;color:#fff;overflow-wrap:anywhere;}
+  label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin:0 0 6px;}
+  input,select{width:100%;font:inherit;min-height:48px;padding:10px 12px;border:1.5px solid var(--line-2);border-radius:12px;background:#fff;color:var(--ink);}
+  input:focus-visible,select:focus-visible,.btn:focus-visible,a:focus-visible{outline:3px solid var(--steel-2);outline-offset:2px;}
+  .choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
+  .btn{font:inherit;font-weight:700;min-height:48px;padding:0 18px;border-radius:12px;border:1.5px solid var(--steel);background:var(--steel);color:#fff;cursor:pointer;width:100%;margin-top:12px;}
+  .btn.clair{background:#fff;color:var(--steel);border-color:var(--line-2);}
+  .btn:disabled{opacity:.5;}
+  .hint{color:var(--ink-soft);font-size:14px;margin:0 0 12px;}
+  #status{font-size:14px;color:var(--ink-soft);margin:0 2px 12px;}
+  #status:empty{display:none;}
+  #status.err{color:var(--red);font-weight:600;}
+  .sem{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden;}
+  .sem-tete{display:flex;gap:10px;align-items:baseline;padding:10px 14px;background:var(--surface-2);border-bottom:1px solid var(--line);font-size:14px;color:var(--ink-soft);}
+  .sem-tete b{color:var(--ink);font-size:15px;}
+  .sem.cours{border:2px solid var(--steel-2);}
+  .lig{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);}
+  .sem-tete + .lig{border-top:0;}
+  .lig.moi{background:var(--amber-soft);}
+  .lig.moi .nom::after{content:" · toi";color:var(--amber-dark);}
+  .tm{font-family:var(--mono);font-size:13px;font-weight:700;text-align:center;padding:4px 0;border-radius:7px;background:#1F4E8C;color:#fff;}
+  .tm.TM2{background:#DCE8F5;color:#1F4E8C;}
+  .nom{font-weight:650;overflow-wrap:anywhere;}
+  .quand{font-size:14px;color:var(--ink-soft);}
+  .pied{text-align:center;margin-top:24px;font-size:14px;}
+  .pied a{color:var(--steel-2);display:inline-flex;align-items:center;min-height:44px;}
+  .ver{font-family:var(--mono);font-size:11px;color:#646D76;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a href="index.html">← Outils</a>
+    <h1>Astreintes</h1>
+  </header>
+
+  <form class="card hidden" id="acces">
+    <p class="hint">Entre le code donné par ton responsable. Il n'est demandé qu'une fois sur cette tablette.</p>
+    <label for="code">Code d'accès</label>
+    <input id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" required>
+    <button class="btn" type="submit" id="go">Voir les astreintes</button>
+  </form>
+
+  <div id="status" role="status"></div>
+
+  <main id="vue" class="hidden">
+    <section class="card now" id="now"></section>
+    <div class="card choix">
+      <div id="bloc-agence"><label for="agence">Agence</label><select id="agence"></select></div>
+      <div><label for="moi">Ton nom</label><select id="moi"></select></div>
+    </div>
+    <section id="miennes"></section>
+    <h2>Semaine par semaine</h2>
+    <section id="semaines"></section>
+    <button class="btn clair hidden" id="plus" type="button">Afficher la suite</button>
+  </main>
+
+  <div class="pied">
+    <a href="Planning%20Astreinte.dc.html">Responsable : modifier le planning</a>
+    <div class="ver">v2026-12.2</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const K = { code:'record-astreintes-code', copie:'record-astreintes-copie', agence:'record-astreintes-agence', moi:'record-astreintes-moi' };
+  const lire = k => { try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } };
+  const ecrire = (k, v) => { try{ v ? localStorage.setItem(k, v) : localStorage.removeItem(k); }catch(e){} };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  let plannings = [], nb = 8;
+
+  function status(t, err){ $('status').textContent = t || ''; $('status').classList.toggle('err', !!err); }
+  function demandeCode(msg){
+    $('vue').classList.add('hidden'); $('acces').classList.remove('hidden');
+    status(msg || '', !!msg); $('code').focus();
+  }
+  /* Supabase vérifie le code et renvoie les astreintes, ou null s'il est faux. */
+  async function demander(code){
+    if(window.recordAdminPret) await window.recordAdminPret();
+    const t = window.recordAdminToken && window.recordAdminToken();
+    const r = await fetch(window.RECORD_SUPABASE_URL + '/rest/v1/rpc/astreintes_lire', {
+      method:'POST', cache:'no-store',
+      headers:{ apikey: window.RECORD_SUPABASE_KEY, Authorization:'Bearer ' + (t || window.RECORD_SUPABASE_KEY), 'Content-Type':'application/json' },
+      body: JSON.stringify({ p_code: code || null })
+    });
+    if(!r.ok) throw new Error('http ' + r.status);
+    return r.json();
+  }
+  const jour = (d, o) => d.toLocaleDateString('fr-FR', o);
+  function quand(s){
+    const d = new Date(s);
+    return jour(d, { weekday:'short' }) + ' ' + jour(d, { day:'numeric', month:'short' }) + ' ' + d.getHours() + ' h';
+  }
+  function semaine(s){
+    const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + 3);
+    const a = new Date(d.getFullYear(), 0, 4, 12);
+    return 1 + Math.round(((d - a) / 864e5 - 3 + (a.getDay() + 6) % 7) / 7);
+  }
+  function ligne(c, moi){
+    return '<div class="lig' + (moi && c.n === moi ? ' moi' : '') + '"><span class="tm ' + (c.t === 'TM2' ? 'TM2' : '') + '">' + esc(c.t) + '</span><div><div class="nom">' +
+      esc(c.n || 'Non attribué') + '</div><div class="quand">' + esc(quand(c.d)) + ' → ' + esc(quand(c.f)) + '</div></div></div>';
+  }
+  function affiche(){
+    if(!plannings.length){ $('vue').classList.add('hidden'); status("Aucun planning d'astreinte n'est encore publié."); return; }
+    let p = plannings.find(x => x.agence === lire(K.agence)) || plannings[0];
+    $('agence').innerHTML = plannings.map(x => '<option' + (x === p ? ' selected' : '') + '>' + esc(x.agence) + '</option>').join('');
+    $('bloc-agence').classList.toggle('hidden', plannings.length < 2);
+    const tous = (p.data && p.data.creneaux) || [], now = new Date();
+    const aVenir = tous.filter(c => new Date(c.f) > now);
+    const noms = [...new Set(tous.map(c => c.n).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+    const moi = noms.includes(lire(K.moi)) ? lire(K.moi) : '';
+    $('moi').innerHTML = '<option value="">Choisir…</option>' + noms.map(n => '<option' + (n === moi ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+
+    const c = aVenir.find(x => new Date(x.d) <= now);
+    $('now').innerHTML = c
+      ? "<p>D'astreinte en ce moment · " + esc(c.t) + '</p><div class="qui">' + esc(c.n || 'Non attribué') + "</div><p>Jusqu'au " + esc(quand(c.f)) + '</p>'
+      : "<p>D'astreinte en ce moment</p><div class=\"qui\">Non renseigné</div><p>Vois avec ton responsable.</p>";
+
+    const m = moi ? aVenir.filter(x => x.n === moi) : [];
+    $('miennes').innerHTML = !moi ? '' : '<h2>Tes prochaines astreintes</h2><div class="sem">' +
+      (m.length ? m.slice(0, 6).map(x => ligne(x)).join('') : '<div class="lig" style="display:block">Aucune astreinte prévue pour toi dans le planning publié.</div>') + '</div>';
+
+    const sem = {}; tous.forEach(x => { (sem[x.w] = sem[x.w] || []).push(x); });
+    const cles = Object.keys(sem).sort().filter(w => sem[w].some(x => new Date(x.f) > now));
+    $('semaines').innerHTML = cles.slice(0, nb).map(w => {
+      const a = new Date(w + 'T12:00'), b = new Date(a); b.setDate(b.getDate() + 6);
+      const cours = sem[w].some(x => new Date(x.d) <= now && new Date(x.f) > now);
+      return '<div class="sem' + (cours ? ' cours' : '') + '"><div class="sem-tete"><b>Semaine ' + semaine(w) + '</b>' +
+        esc(jour(a, { day:'numeric', month:'short' }) + ' – ' + jour(b, { day:'numeric', month:'short' })) + (cours ? ' · en cours' : '') + '</div>' +
+        sem[w].map(x => ligne(x, moi)).join('') + '</div>';
+    }).join('') || '<p class="hint">Aucune semaine à venir.</p>';
+    $('plus').classList.toggle('hidden', cles.length <= nb);
+    $('acces').classList.add('hidden'); $('vue').classList.remove('hidden');
+    return p;
+  }
+  function majLe(p){ return p ? 'Planning publié le ' + jour(new Date(p.maj), { day:'numeric', month:'long' }) + '.' : ''; }
+
+  async function charge(code){
+    status('Chargement…');
+    let d;
+    try{ d = await demander(code); }
+    catch(e){
+      let copie = null; try{ copie = JSON.parse(lire(K.copie) || 'null'); }catch(x){}
+      if(copie && code && code === lire(K.code)){
+        plannings = copie; const p = affiche();
+        status('Pas de connexion : dernière version connue. ' + majLe(p));
+      } else demandeCode('Pas de connexion. Réessaie quand tu as du réseau.');
+      return;
+    }
+    if(d === null){
+      ecrire(K.code, ''); ecrire(K.copie, '');
+      demandeCode(code ? 'Code refusé. Vérifie auprès de ton responsable.' : '');
+      return;
+    }
+    if(code){ ecrire(K.code, code); ecrire(K.copie, JSON.stringify(d)); }
+    plannings = d; $('acces').classList.add('hidden'); $('code').value = '';
+    const p = affiche(); if(p) status(majLe(p));
+  }
+  $('acces').addEventListener('submit', async e => {
+    e.preventDefault(); $('go').disabled = true;
+    try{ await charge($('code').value.trim()); } finally{ $('go').disabled = false; }
+  });
+  $('agence').addEventListener('change', e => { ecrire(K.agence, e.target.value); nb = 8; status(majLe(affiche())); });
+  $('moi').addEventListener('change', e => { ecrire(K.moi, e.target.value); affiche(); });
+  $('plus').addEventListener('click', () => { nb += 12; affiche(); });
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && !$('vue').classList.contains('hidden')) charge(lire(K.code)); });
+
+  (async () => {
+    const admin = window.recordAdminPret && await window.recordAdminPret();
+    if(lire(K.code) || admin) charge(lire(K.code)); else demandeCode();
+  })();
+})();
+</script>
+</body>
+</html>

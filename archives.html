@@ -110,7 +110,7 @@
 
   <div style="text-align:center;margin-top:24px;">
     <button class="btn ghost hidden" id="logout" type="button">Se déconnecter</button>
-    <div style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:10px;">v2026-11.2</div>
+    <div style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:10px;">v2026-12.1</div>
   </div>
 </div>
 
@@ -129,6 +129,7 @@
 
   class Expire extends Error {}
   async function api(path, opts){
+    if(window.recordAdminPret) await window.recordAdminPret();
     if(!token()) throw new Expire();
     const r = await fetch(SB_URL + path, Object.assign({}, opts, { headers: entetes((opts || {}).headers) }));
     if(r.status === 401) throw new Expire();
@@ -324,8 +325,7 @@
   }
 
   if(!SB_URL || !SB_KEY) afficheConnexion('config.js non chargé : archives indisponibles.');
-  else if(token()) demarre();
-  else afficheConnexion();
+  else (window.recordAdminPret ? window.recordAdminPret() : Promise.resolve()).then(() => token() ? demarre() : afficheConnexion());
 })();
 </script>
 </body>

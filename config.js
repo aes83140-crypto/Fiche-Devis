@@ -16,37 +16,74 @@ window.RECORD_SUPABASE_URL = 'https://aviixriaxyoumhxndzdw.supabase.co';
 window.RECORD_SUPABASE_KEY = 'sb_publishable_3q4W4qZgUiNjhQrP2DPWQw_BKjNxp06';
 
 /* Version de ce fichier — sert uniquement de repère visuel dans la Console (F12). */
-window.RECORD_CONFIG_VERSION = 'v2026-10.1';
+window.RECORD_CONFIG_VERSION = 'v2026-12.1';
 
 /* Connexion administrateur (Supabase Auth). Le mot de passe n'est écrit nulle part :
-   Supabase le vérifie et renvoie un jeton valable environ 1 h, gardé le temps de l'onglet.
+   Supabase le vérifie et renvoie un jeton d'environ 1 h, renouvelé tout seul pendant
+   30 jours sur cet appareil. Ensuite, ou après « Se déconnecter », il faut se reconnecter.
    Sans ce jeton, Supabase refuse de lire les stats et les avis, de les effacer
    et de modifier la liste des techniciens. */
 (function(){
-  var KEY = 'record-admin-session';
-  var memo = null; // secours si sessionStorage est bloqué
-  function lire(){ try{ return JSON.parse(sessionStorage.getItem(KEY) || 'null') || memo; }catch(e){ return memo; } }
-  window.recordAdminToken = function(){
-    var s = lire();
-    return (s && s.token && Date.now() < s.exp - 60000) ? s.token : null;
-  };
+  var KEY = 'record-admin-session', DUREE = 30 * 24 * 3600 * 1000;
+  var memo = null; // secours si localStorage est bloqué
+  function lire(){
+    var s = memo;
+    try{ s = JSON.parse(localStorage.getItem(KEY) || 'null'); }catch(e){}
+    if(s && !(Date.now() < s.fin)){ oublier(); return null; }
+    return s;
+  }
+  function ecrire(s){ memo = s; try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){} }
+  function oublier(){ memo = null; try{ localStorage.removeItem(KEY); }catch(e){} }
+  try{ sessionStorage.removeItem(KEY); }catch(e){} // ancien format, 1 h par onglet
+  function auth(chemin, corps, jeton){
+    var h = { apikey: window.RECORD_SUPABASE_KEY, 'Content-Type':'application/json' };
+    if(jeton) h.Authorization = 'Bearer ' + jeton;
+    return fetch(window.RECORD_SUPABASE_URL + '/auth/v1/' + chemin, { method:'POST', headers:h, body: JSON.stringify(corps || {}) });
+  }
+  function valide(s, marge){ return !!(s && s.token && Date.now() < s.exp - marge); }
+  window.recordAdminToken = function(){ var s = lire(); return valide(s, 60000) ? s.token : null; };
   window.recordAdminEmail = function(){ var s = lire(); return (s && window.recordAdminToken()) ? s.email : ''; };
-  window.recordAdminLogout = function(){ memo = null; try{ sessionStorage.removeItem(KEY); }catch(e){} };
+  window.recordAdminLogout = function(){
+    var s = lire(); oublier();
+    if(s && s.token) auth('logout?scope=local', {}, s.token).catch(function(){});
+  };
   /* Renvoie true si l'e-mail et le mot de passe sont acceptés, false sinon ;
      lève une erreur si Supabase est injoignable (réseau). */
   window.recordAdminLogin = async function(email, password){
-    var r = await fetch(window.RECORD_SUPABASE_URL + '/auth/v1/token?grant_type=password', {
-      method:'POST',
-      headers:{ apikey: window.RECORD_SUPABASE_KEY, 'Content-Type':'application/json' },
-      body: JSON.stringify({ email: String(email || '').trim(), password: String(password || '') })
-    });
+    var r = await auth('token?grant_type=password', { email:String(email || '').trim(), password:String(password || '') });
     if(!r.ok) return false;
     var d = await r.json();
     if(!d || !d.access_token) return false;
-    memo = { token: d.access_token, exp: Date.now() + (d.expires_in || 3600) * 1000, email: (d.user && d.user.email) || email };
-    try{ sessionStorage.setItem(KEY, JSON.stringify(memo)); }catch(e){}
+    ecrire({ token:d.access_token, refresh:d.refresh_token, exp: Date.now() + (d.expires_in || 3600) * 1000, fin: Date.now() + DUREE, email:(d.user && d.user.email) || email });
     return true;
   };
+  /* Renouvelle le jeton s'il expire dans moins de 5 min. À attendre avant de demander une
+     connexion. Un seul onglet à la fois : un jeton de renouvellement ne sert qu'une fois. */
+  async function renouveler(){
+    var s = lire();
+    if(!s || !s.refresh || valide(s, 300000)) return;
+    try{
+      var r = await auth('token?grant_type=refresh_token', { refresh_token:s.refresh });
+      var n = lire();
+      if(!n || n.refresh !== s.refresh) return; // déconnecté ou reconnecté entre-temps
+      if(r.status === 400 || r.status === 401 || r.status === 403){ oublier(); return; }
+      if(!r.ok) return;
+      var d = await r.json();
+      if(d && d.access_token) ecrire({ token:d.access_token, refresh:d.refresh_token || s.refresh, exp: Date.now() + (d.expires_in || 3600) * 1000, fin:s.fin, email:s.email });
+    }catch(e){} // hors réseau : la session est gardée, nouvel essai plus tard
+  }
+  var enCours = null;
+  window.recordAdminPret = function(){
+    if(!enCours){
+      var p = navigator.locks ? navigator.locks.request('record-admin', renouveler) : renouveler();
+      enCours = Promise.resolve(p).catch(function(){}).then(function(){ enCours = null; return !!window.recordAdminToken(); });
+    }
+    return enCours;
+  };
+  window.recordAdminPret();
+  setInterval(window.recordAdminPret, 60000);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') window.recordAdminPret(); });
+  window.addEventListener('online', window.recordAdminPret);
 })();
 
 /* Contrôle de version : chaque page compare sa version (repère vAAAA-MM.N en bas de page)
