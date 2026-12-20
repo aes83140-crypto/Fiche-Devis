@@ -506,7 +506,7 @@ if('serviceWorker' in navigator){
 <div class="fd-footer-credit">
   <div class="fd-credit-label">Réalisation</div>
   <div class="fd-credit-name">Christophe BATAILLE</div>
-  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.9</div>
+  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.10</div>
 </div>
 
 <div class="fd-modal hidden" id="help-modal">
@@ -1723,20 +1723,19 @@ if('serviceWorker' in navigator){
   if(!apercu && (now < new Date(2027, 0, 1) || now >= new Date(2027, 0, 16))) return;
   var t = document.querySelector('.fd-ticket');
   if(!t) return;
+  var calme = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches:false };
   var css = document.createElement('style');
   css.textContent =
     '.fd-ticket{isolation:isolate;}' +
-    '.an-ciel{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden;border-radius:inherit;}' +
-    '.an-feu{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;opacity:0;animation:an-eclat 5.6s ease-out infinite;}' +
-    '.an-feu svg{display:block;width:100%;height:100%;}' +
-    '@keyframes an-eclat{0%{transform:scale(.06);opacity:0}4%{opacity:1}22%{transform:scale(1);opacity:.85}40%{transform:scale(1.1) translateY(6px);opacity:0}100%{transform:scale(1.1) translateY(6px);opacity:0}}' +
-    '.an-conf{position:absolute;top:-12px;width:4px;height:8px;border-radius:1px;opacity:.75;animation:an-chute linear infinite;}' +
-    '@keyframes an-chute{0%{transform:translate(0,-10px) rotate(0)}100%{transform:translate(22px,250px) rotate(540deg)}}' +
-    '.an-2027{position:absolute;right:80px;top:14px;font:800 60px/1 var(--disp);letter-spacing:-.02em;color:#F2C14E;display:none;}' +
-    '.an-voeux{color:#F8D47A;font-weight:700;}' +
+    '.an-ciel{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden;border-radius:inherit;background:radial-gradient(120% 150% at 72% 115%,#2C4E6B 0%,#1B3147 38%,#0D1B29 100%);}' +
+    '.an-ciel canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}' +
+    '.an-2027{position:absolute;right:80px;top:15px;padding:0 2px;font:800 60px/1 var(--disp);letter-spacing:-.02em;display:none;color:transparent;' +
+      'background:linear-gradient(100deg,#D9982F 0%,#F7D584 30%,#FFF6DA 46%,#F7D584 60%,#D9982F 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;animation:an-reflet 7s ease-in-out infinite;}' +
+    '@keyframes an-reflet{0%,55%{background-position:100% 0}100%{background-position:0 0}}' +
+    '.an-voeux{color:#F8D88C;font-weight:700;}' +
     '@media (max-width:760px){.an-voeux{display:block;font-size:16px}}' +
-    '@media (min-width:761px){.an-2027{display:block}.an-feu{width:170px;height:170px;margin:-85px 0 0 -85px;}}' +
-    '@media (prefers-reduced-motion: reduce){.an-feu{animation:none;opacity:.5}.an-conf{display:none}}';
+    '@media (min-width:761px){.an-2027{display:block}}' +
+    '@media (prefers-reduced-motion: reduce){.an-2027{animation:none;background-position:50% 0}}';
   document.head.appendChild(css);
 
   var sub = t.querySelector('.fd-sub');
@@ -1745,23 +1744,122 @@ if('serviceWorker' in navigator){
   // derrière les textes et les boutons, pour ne jamais les gêner
   var ciel = document.createElement('div');
   ciel.className = 'an-ciel'; ciel.setAttribute('aria-hidden', 'true');
-  function feu(x, y, c1, c2, delai, taille){
-    var g = '';
-    for(var i = 0; i < 16; i++){
-      var a = i * Math.PI / 8, r = i % 2 ? 34 : 46, co = Math.cos(a), si = Math.sin(a);
-      g += '<path d="M' + (50 + co * r * .5).toFixed(1) + ' ' + (50 + si * r * .5).toFixed(1) + 'L' + (50 + co * r * .88).toFixed(1) + ' ' + (50 + si * r * .88).toFixed(1) + '" stroke="' + (i % 2 ? c2 : c1) + '" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>' +
-        '<circle cx="' + (50 + co * r).toFixed(1) + '" cy="' + (50 + si * r).toFixed(1) + '" r="' + (i % 2 ? 1.5 : 2) + '" fill="' + (i % 2 ? c2 : c1) + '"/>';
-    }
-    return '<div style="position:absolute;left:' + x + '%;top:' + y + '%;transform:scale(' + taille + ')"><div class="an-feu" style="animation-delay:' + delai + 's"><svg viewBox="0 0 100 100">' + g + '</svg></div></div>';
-  }
-  var h = feu(47, 34, '#F2C14E', '#FFF3CF', 0, 1) + feu(64, 62, '#8FC1EA', '#FFFFFF', 1.3, .8) + feu(34, 78, '#E88A80', '#F8D47A', 2.5, .7) +
-    feu(88, 30, '#F8D47A', '#E88A80', 3.4, .9) + feu(56, 20, '#FFFFFF', '#8FC1EA', 4.4, .6);
-  var cols = ['#F2C14E', '#FFF3CF', '#8FC1EA', '#E88A80'];
-  for(var k = 0; k < 14; k++){
-    h += '<span class="an-conf" style="left:' + (Math.random() * 96).toFixed(1) + '%;background:' + cols[k % 4] + ';animation-duration:' + (7 + Math.random() * 6).toFixed(1) + 's;animation-delay:' + (-Math.random() * 13).toFixed(1) + 's"></span>';
-  }
-  ciel.innerHTML = h + '<div class="an-2027">2027</div>';
+  ciel.innerHTML = '<canvas></canvas><div class="an-2027">2027</div>';
   t.appendChild(ciel);
+  var cv = ciel.firstChild, c = cv.getContext('2d'), W = 0, H = 0;
+  if(!c) return;
+
+  // étoile lumineuse dessinée une fois par couleur, puis recopiée (léger pour les tablettes)
+  var OR = [255,200,92], BLANC = [255,244,220], BLEU = [120,186,255], ROUGE = [255,112,96], VERT = [120,226,170], ROSE = [255,140,196];
+  function lueur(rgb){
+    var k = document.createElement('canvas'); k.width = k.height = 32;
+    var x = k.getContext('2d'), g = x.createRadialGradient(16,16,0,16,16,16), q = rgb.join(',');
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(' + q + ',.95)'); g.addColorStop(.45, 'rgba(' + q + ',.28)'); g.addColorStop(1, 'rgba(' + q + ',0)');
+    x.fillStyle = g; x.fillRect(0, 0, 32, 32); k.rgb = q; return k;
+  }
+  var S = { or:lueur(OR), blanc:lueur(BLANC), bleu:lueur(BLEU), rouge:lueur(ROUGE), vert:lueur(VERT), rose:lueur(ROSE) };
+  var DUOS = [['or','blanc'], ['bleu','blanc'], ['rouge','or'], ['vert','or'], ['rose','blanc'], ['bleu','rose']];
+  var fusees = [], brins = [], flashs = [], etoiles = [], tour = 0;
+  var al = function(a, b){ return a + Math.random() * (b - a); };
+
+  function taille(){
+    var r = Math.min(2, window.devicePixelRatio || 1);
+    W = t.clientWidth; H = t.clientHeight;
+    cv.width = Math.round(W * r); cv.height = Math.round(H * r); c.setTransform(r, 0, 0, r, 0, 0);
+    etoiles = [];
+    for(var i = 0; i < W * H / 4200; i++) etoiles.push([Math.random() * W, Math.random() * H * .8, al(.4, 1.1), al(.12, .5), Math.random() * 6]);
+  }
+  function brin(x, y, vx, vy, vie, s, opt){
+    if(brins.length > 620) return;
+    brins.push({ x:x, y:y, vx:vx, vy:vy, v:vie, v0:vie, s:S[s], t:opt.t || 2.2, g:opt.g, f:opt.f, scint:opt.scint, q:opt.q || 34, tr:[] });
+  }
+  function eclate(x, y, type, duo, ech){
+    var n, i, a, z, r, v;
+    flashs.push({ x:x, y:y, v:1, s:S[duo[0]], r:120 * ech });
+    if(type === 'saule'){ // retombée dorée, longue et souple
+      for(i = 0; i < 58; i++){ z = al(-.85, .85); a = al(0, 6.283); r = Math.sqrt(1 - z * z); v = al(108, 140) * ech; brin(x, y, Math.cos(a) * r * v, Math.sin(a) * r * v - 16, al(2.1, 3), 'or', { g:42, f:1.5, t:1.25, scint:1, q:76 }); }
+      return;
+    }
+    n = type === 'double' ? 54 : 76; v = 190 * ech;
+    for(i = 0; i < n; i++){ // répartition sur une sphère : le volume d'une vraie explosion
+      z = 1 - 2 * (i + .5) / n; a = i * 2.39996; r = Math.sqrt(1 - z * z);
+      brin(x, y, Math.cos(a) * r * v * al(.94, 1.05), Math.sin(a) * r * v * al(.94, 1.05), al(1.25, 1.95), i % 9 === 4 ? duo[1] : duo[0], { g:30, f:2.1, t:1.7, scint:i % 3 === 0 });
+    }
+    if(type === 'double') for(i = 0; i < 26; i++){ a = i * 6.283 / 26; brin(x, y, Math.cos(a) * v * .5, Math.sin(a) * v * .5, al(1.1, 1.5), duo[1], { g:26, f:2.1, t:1.6, q:22 }); }
+    else for(i = 0; i < 12; i++){ a = al(0, 6.283); brin(x, y, Math.cos(a) * al(8, 30), Math.sin(a) * al(8, 30), al(.5, .9), 'blanc', { g:10, f:1.4, t:2.4 }); }
+  }
+  function tire(x){
+    var petit = W < 620, but = H * al(.2, petit ? .5 : .42), h = H + 6 - but;
+    fusees.push({ x:x, y:H + 6, vx:al(-7, 7), vy:-Math.sqrt(2 * 170 * h), but:but, tr:[],
+      type:['pivoine', 'saule', 'double'][tour % 3], duo:DUOS[(tour * 5 + 1) % DUOS.length], ech:petit ? al(.62, .8) : al(.78, 1) });
+    tour++;
+  }
+  function trait(tr, x, y, rgb, a, l){
+    if(tr.length < 4) return;
+    // traînée en 5 tronçons au plus, de plus en plus lumineux vers la tête
+    var n = tr.length / 2, pas = Math.max(1, Math.ceil(n / 5)), k = 0, px = tr[0], py = tr[1], m, b;
+    while(k < n - 1){
+      m = Math.min(n - 1, k + pas); b = m / (n - 1);
+      c.strokeStyle = 'rgba(' + rgb + ',' + (a * b * b).toFixed(3) + ')'; c.lineWidth = l * (.35 + .65 * b);
+      c.beginPath(); c.moveTo(px, py); px = m === n - 1 ? x : tr[m * 2]; py = m === n - 1 ? y : tr[m * 2 + 1]; c.lineTo(px, py); c.stroke(); k = m;
+    }
+  }
+  function avance(dt){
+    var i, p, d;
+    for(i = fusees.length; i--;){
+      p = fusees[i]; p.tr.push(p.x, p.y); if(p.tr.length > 22) p.tr.splice(0, 2);
+      p.vy += 170 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if(p.y <= p.but || p.vy > -20){ eclate(p.x, p.y, p.type, p.duo, p.ech); fusees.splice(i, 1); }
+    }
+    for(i = brins.length; i--;){
+      p = brins[i]; p.v -= dt; if(p.v <= 0){ brins.splice(i, 1); continue; }
+      p.tr.push(p.x, p.y); while(p.tr.length > p.q) p.tr.splice(0, 2);
+      d = Math.exp(-p.f * dt); p.vx *= d; p.vy = p.vy * d + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    }
+    for(i = flashs.length; i--;){ flashs[i].v -= dt * 2.4; if(flashs[i].v <= 0) flashs.splice(i, 1); }
+  }
+  function dessine(tps){
+    var i, p, a, k;
+    c.clearRect(0, 0, W, H);
+    for(i = 0; i < etoiles.length; i++){ p = etoiles[i]; c.globalAlpha = p[3] * (.7 + .3 * Math.sin(tps * .9 + p[4])); c.fillStyle = '#fff'; c.fillRect(p[0], p[1], p[2], p[2]); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+    for(i = 0; i < flashs.length; i++){ p = flashs[i]; c.globalAlpha = p.v * p.v * .42; c.drawImage(p.s, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); }
+    c.globalAlpha = 1;
+    for(i = 0; i < fusees.length; i++){ p = fusees[i]; trait(p.tr, p.x, p.y, '255,214,140', .55, 1.8); c.drawImage(S.or, p.x - 5, p.y - 5, 10, 10); }
+    for(i = 0; i < brins.length; i++){
+      p = brins[i]; k = p.v / p.v0; a = Math.min(1, k * 1.9);
+      if(p.scint && k < .5) a *= .35 + .65 * Math.abs(Math.sin(tps * 17 + i));
+      trait(p.tr, p.x, p.y, p.s.rgb, a * .8, 1.5);
+      c.globalAlpha = a; var r = p.t * (1.5 + k * 1.5); c.drawImage(p.s, p.x - r, p.y - r, r * 2, r * 2); c.globalAlpha = 1;
+    }
+    c.globalCompositeOperation = 'source-over';
+  }
+
+  // les fusées partent plutôt à droite, là où il n'y a pas de texte à lire
+  var zones = [.62, .86, .48, .74, .93, .55], prochain = .2, age = 0, avant = 0, anim = 0, visible = true;
+  function image(ms){
+    anim = 0;
+    var dt = Math.min(.04, (ms - avant) / 1000 || .016); avant = ms; age += dt; prochain -= dt;
+    if(prochain <= 0){
+      tire(W * (zones[tour % zones.length] + al(-.04, .04)));
+      // 30 s de spectacle, puis un rythme plus calme
+      prochain = tour % 4 === 3 ? .22 : age < 30 ? al(.75, 1.25) : al(2.8, 4.5);
+    }
+    avance(dt); dessine(ms / 1000); relance();
+  }
+  function relance(){ if(!anim && visible && !document.hidden && !calme.matches) anim = requestAnimationFrame(image); }
+  function fige(){ // animations réduites : une seule image, sans mouvement
+    if(anim) cancelAnimationFrame(anim); anim = 0; fusees = []; brins = []; flashs = [];
+    eclate(W * .58, H * .4, 'pivoine', DUOS[0], .9); eclate(W * .84, H * .62, 'double', DUOS[1], .75);
+    for(var i = 0; i < 34; i++) avance(1 / 60);
+    dessine(0);
+  }
+  function demarre(){ if(calme.matches) fige(); else { avant = performance.now(); relance(); } }
+  taille(); demarre();
+  if(window.ResizeObserver) new ResizeObserver(function(){ if(t.clientWidth !== W || t.clientHeight !== H){ taille(); demarre(); } }).observe(t);
+  if(window.IntersectionObserver) new IntersectionObserver(function(e){ visible = e[0].isIntersecting; if(visible) demarre(); }).observe(t);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) demarre(); });
+  if(calme.addEventListener) calme.addEventListener('change', demarre);
 })();
 </script>
 </body>
