@@ -95,13 +95,13 @@
       </div>
       <div id="grille"></div>
       <div id="detail" role="status"></div>
-      <p class="regle"><b style="color:#1F4E8C">TM1</b> : lundi 8 h → mardi 17 h, puis jeudi 8 h → lundi 8 h. <b style="color:#C62828">TM2</b> : mardi 17 h → jeudi 8 h.</p>
+      <p class="regle"><b style="color:#1F4E8C">TM1</b> : lundi 8 h → mardi 17 h, puis jeudi 8 h → lundi 8 h. <b style="color:#b0524c">TM2</b> : mardi 17 h → jeudi 8 h.</p>
     </section>
   </main>
 
   <div class="pied">
     <a href="Planning%20Astreinte.dc.html">Responsable : modifier le planning</a>
-    <div class="ver">v2026-12.4</div>
+    <div class="ver">v2026-12.5</div>
   </div>
 </div>
 
@@ -113,7 +113,7 @@
   const ecrire = (k, v) => { try{ v ? localStorage.setItem(k, v) : localStorage.removeItem(k); }catch(e){} };
   ecrire('record-astreintes-code', ''); // ancien code d'accès, plus utilisé
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-  const COUL = { TM1:'#1F4E8C', TM2:'#C62828' };
+  const COUL = { TM1:'#1F4E8C', TM2:'#b0524c' };
   let plannings = [], mois = null, choisi = null;
 
   function status(t, err){ $('status').textContent = t || ''; $('status').classList.toggle('err', !!err); }

@@ -141,7 +141,7 @@ select,input,button{font-family:inherit}
         </div>
         <div style="display:grid;grid-template-columns:{{ gridCols }};border-bottom:1px solid #e2e2de">
           <div style="padding:6px 12px;display:flex;flex-direction:column;justify-content:center">
-            <span style="font-size:12px;font-weight:700;color:#c62828">TM2</span>
+            <span style="font-size:12px;font-weight:700;color:#b0524c">TM2</span>
             <span style="font-size:10px;color:#62645f">Mar 17h→Jeu 8h</span>
           </div>
           <sc-for list="{{ weekCols }}" as="w" hint-placeholder-count="5">
@@ -459,7 +459,7 @@ const HOL = {};
 [2025, 2026, 2027, 2028].forEach(y => { const E = easter(y); Object.assign(HOL, { [y + '-01-01']: "Jour de l'an", [addDays(E, 1)]: 'Lundi de Pâques', [y + '-05-01']: 'Fête du travail', [y + '-05-08']: 'Victoire 1945', [addDays(E, 39)]: 'Ascension', [addDays(E, 50)]: 'Lundi de Pentecôte', [y + '-07-14']: 'Fête nationale', [y + '-08-15']: 'Assomption', [y + '-11-01']: 'Toussaint', [y + '-11-11']: 'Armistice', [y + '-12-25']: 'Noël' }); });
 const CODES = {
   TM1: { l: 'TM1', bg: '#1f4e8c', fg: '#ffffff', name: 'Astreinte TM1' },
-  TM2: { l: 'TM2', bg: '#c62828', fg: '#ffffff', name: 'Astreinte TM2 (relais)' },
+  TM2: { l: 'TM2', bg: '#b0524c', fg: '#ffffff', name: 'Astreinte TM2 (relais)' },
   RC: { l: 'RC', bg: '#dbe6f4', fg: '#1f4e8c', name: 'Repos compensateur TM1' },
   CP: { l: 'CP', bg: '#cfe8d2', fg: '#1e5b2a', name: 'Congés payés' },
   RTT: { l: 'RTT', bg: '#f4e3a6', fg: '#6b5200', name: 'RTT' },
@@ -473,7 +473,7 @@ const TM1_DAYS = [0, 3, 4, 5, 6], TM2_DAYS = [1, 2];
 const SEED_TECHS = ['A', 'B', 'C', 'D', 'E', 'F'].map((l, i) => ({ id: 'exemple-' + l.toLowerCase(), prenom: 'Technicien', nom: l, tel: '', mail: '', astreinte: i < 4 }));
 const SEED_WEEKS = (() => { const ids = SEED_TECHS.filter(t => t.astreinte).map(t => t.id), n = ids.length, m = mondayOf(iso(new Date())), o = {}; for (let i = 0; i < 8; i++) o[addDays(m, 7 * (i - 1))] = { tm1: ids[(i + 1) % n], tm2: ids[i % n], locked: true }; return o; })();
 const LS = 'astreinte-planning-v1';
-const APP_VERSION = 'v2026-12.6';
+const APP_VERSION = 'v2026-12.7';
 
 class Component extends DCLogic {
   constructor(props) {
@@ -956,7 +956,7 @@ class Component extends DCLogic {
       for (let h = 0; h < 168;) {
         let e = h; while (e < 168 && slot[e].id === slot[h].id && slot[e].type === slot[h].type && !!slot[e].forced === !!slot[h].forced) e++;
         const t = T(slot[h].id), type = slot[h].type;
-        rows.push({ client, sem: first ? String(sem) : '', type, forced: !!slot[h].forced, debut: at(w, h), fin: at(w, e), name: t ? t.prenom + ' ' + t.nom : '', tel: t ? t.tel : '', mail: t ? t.mail : '', typeColor: type === 'TM1' ? '#1f4e8c' : '#c62828' });
+        rows.push({ client, sem: first ? String(sem) : '', type, forced: !!slot[h].forced, debut: at(w, h), fin: at(w, e), name: t ? t.prenom + ' ' + t.nom : '', tel: t ? t.tel : '', mail: t ? t.mail : '', typeColor: type === 'TM1' ? '#1f4e8c' : '#b0524c' });
         first = false; h = e;
       }
     });
@@ -1005,7 +1005,7 @@ class Component extends DCLogic {
         }),
         label: 'S' + isoWeek(w), sub: fr(w).slice(0, 5) + ' → ' + fr(addDays(w, 6)).slice(0, 5),
         tm1: v.tm1 || '', tm2: v.tm2 || '', opts1: optsFor(w, 'TM1'), opts2: optsFor(w, 'TM2'),
-        b1: c1 || same ? '#e0a100' : v.tm1 ? '#1f4e8c' : '#d6d6d1', b2: c2 || same ? '#e0a100' : v.tm2 ? '#c62828' : '#d6d6d1',
+        b1: c1 || same ? '#e0a100' : v.tm1 ? '#1f4e8c' : '#d6d6d1', b2: c2 || same ? '#e0a100' : v.tm2 ? '#b0524c' : '#d6d6d1',
         warn: c1 || c2 ? 'Conflit absence' : same ? 'Même technicien' : missing && s.weeks[w] ? 'Non couvert' : '',
         onTm1: e => { const x = e.target.value; if (x && x === v.tm2) return this.flash('Ce technicien est déjà TM2 cette semaine'); this.setWeek(w, { tm1: x, locked: true }); },
         onTm2: e => { const x = e.target.value; if (x && x === v.tm1) return this.flash('Ce technicien est déjà TM1 cette semaine'); this.setWeek(w, { tm2: x, locked: true }); },
@@ -1115,7 +1115,7 @@ class Component extends DCLogic {
     const expRows = s.tab === 'export' ? this.expRows() : [];
     const expWeeks = [];
     const groups = []; expRows.forEach(r => { if (r.sem || !groups.length) groups.push([]); groups[groups.length - 1].push(r); });
-    groups.forEach((g, gi) => expWeeks.push({ bg: gi % 2 ? '#fafaf8' : '#ffffff', rows: g.map((r, j) => { const i = expRows.indexOf(r) - j; const key = i + j, done = s.copied === key; return { ...r, line: j ? '#ecece8' : 'transparent', rowBg: r.forced ? '#fdf3d6' : r.type === 'TM2' ? '#fbe6e4' : 'transparent', type: r.forced ? r.type + ' ★' : r.type, copyLabel: done ? 'Copié' : 'Copier', copyBg: done ? '#1e5b2a' : '#ffffff', copyFg: done ? '#ffffff' : '#3d3f3b', copyBorder: done ? '#1e5b2a' : '#d6d6d1', copy: () => { if (!r.name) return; const ok = () => { this.setState({ copied: key }); clearTimeout(this.ct); this.ct = setTimeout(() => this.setState({ copied: null }), 1500); }; if (navigator.clipboard) navigator.clipboard.writeText(r.name).then(ok, () => { const t = document.createElement('textarea'); t.value = r.name; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); ok(); }); } }; }) }));
+    groups.forEach((g, gi) => expWeeks.push({ bg: gi % 2 ? '#fafaf8' : '#ffffff', rows: g.map((r, j) => { const i = expRows.indexOf(r) - j; const key = i + j, done = s.copied === key; return { ...r, line: j ? '#ecece8' : 'transparent', rowBg: r.forced ? '#fdf3d6' : r.type === 'TM2' ? '#f8ebe9' : 'transparent', type: r.forced ? r.type + ' ★' : r.type, copyLabel: done ? 'Copié' : 'Copier', copyBg: done ? '#1e5b2a' : '#ffffff', copyFg: done ? '#ffffff' : '#3d3f3b', copyBorder: done ? '#1e5b2a' : '#d6d6d1', copy: () => { if (!r.name) return; const ok = () => { this.setState({ copied: key }); clearTimeout(this.ct); this.ct = setTimeout(() => this.setState({ copied: null }), 1500); }; if (navigator.clipboard) navigator.clipboard.writeText(r.name).then(ok, () => { const t = document.createElement('textarea'); t.value = r.name; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); ok(); }); } }; }) }));
 
     return {
       tabs, toast: s.toast, client: s.client, createdBy: s.createdBy,
