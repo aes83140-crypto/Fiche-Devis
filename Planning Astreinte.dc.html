@@ -54,8 +54,10 @@ select,input,button{font-family:inherit}
         <span style="font-size:10px;color:#8a8c87;font-family:'IBM Plex Mono',monospace">{{ backupLabel }}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:2px;align-items:flex-end">
-        <button onClick="{{ publier }}" title="Envoyer les astreintes TM1 / TM2 sur les tablettes (sans congés, arrêts ni téléphones)" style="height:30px;padding:0 12px;border:0;border-radius:6px;background:#f4f4f1;color:#1d1f22;font-size:12px;font-weight:700;cursor:pointer">Publier aux techniciens</button>
-        <span style="font-size:11px;color:{{ pubColor }}">{{ pubLabel }}</span>
+        <sc-if value="{{ pubManuel }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ publier }}" title="Montrer les astreintes TM1 / TM2 sur les tablettes, puis les tenir à jour automatiquement" style="height:30px;padding:0 12px;border:0;border-radius:6px;background:#f4f4f1;color:#1d1f22;font-size:12px;font-weight:700;cursor:pointer">Publier aux techniciens</button>
+        </sc-if>
+        <span role="status" title="Les tablettes se mettent à jour toutes seules à chaque modification (sans congés, arrêts ni téléphones)" style="font-size:12px;font-weight:600;color:{{ pubColor }}">{{ pubLabel }}</span>
       </div>
       <sc-if value="{{ cloudOff }}" hint-placeholder-val="{{ false }}">
         <button onClick="{{ cloudGo }}" style="height:30px;padding:0 12px;border:0;border-radius:6px;background:#f3c27a;color:#1d1f22;font-size:12px;font-weight:600;cursor:pointer">Se connecter</button>
@@ -396,7 +398,7 @@ select,input,button{font-family:inherit}
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
       <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:260px">
         <span style="font-size:14px;font-weight:600">Accès des techniciens</span>
-        <span style="font-size:12px;color:#62645f;text-wrap:pretty">Les techniciens consultent les astreintes publiées sans rien pouvoir modifier. La page est ouverte à toute personne qui a l'adresse : seuls les noms et les créneaux y figurent.</span>
+        <span style="font-size:12px;color:#62645f;text-wrap:pretty">Chaque modification est envoyée automatiquement aux tablettes. Les techniciens consultent sans rien pouvoir modifier. La page est ouverte à toute personne qui a l'adresse : seuls les noms et les créneaux y figurent.</span>
       </div>
       <button onClick="{{ retirer }}" style="height:32px;padding:0 14px;border:1px solid #1d1f22;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;font-weight:600;cursor:pointer">Retirer ce planning des tablettes</button>
     </div>
@@ -493,7 +495,7 @@ const DEBUT = '2027-01-04';
 const borne = d => d < DEBUT ? DEBUT : d;
 const sansAvant = weeks => Object.fromEntries(Object.entries(weeks || {}).filter(([w]) => w >= DEBUT));
 const LS = 'astreinte-planning-v1';
-const APP_VERSION = 'v2026-12.14';
+const APP_VERSION = 'v2026-12.15';
 
 class Component extends DCLogic {
   constructor(props) {
@@ -600,7 +602,7 @@ class Component extends DCLogic {
       this.flash('Copie de secours automatique : ' + nm);
     } catch (e) {}
   }
-  data() { const s = this.state; return { app: 'planning-astreinte', version: 1, appVersion: APP_VERSION, updatedAt: this.updatedAt || 0, genMode: s.genMode, techs: s.techs, weeks: s.weeks, abs: s.abs, force: s.force, client: s.client, createdBy: s.createdBy }; }
+  data() { const s = this.state; return { app: 'planning-astreinte', version: 1, appVersion: APP_VERSION, updatedAt: this.updatedAt || 0, genMode: s.genMode, techs: s.techs, weeks: s.weeks, abs: s.abs, force: s.force, client: s.client, createdBy: s.createdBy, autoPub: s.autoPub !== false }; }
   /* ---------- Enregistrement automatique en ligne ---------- */
   lien() { try { return JSON.parse(localStorage.getItem('astreinte-lien') || '{}') || {}; } catch (e) { return {}; } }
   lier(id, maj) { try { localStorage.setItem('astreinte-lien', JSON.stringify({ id, maj: maj || null })); } catch (e) {} }
@@ -651,7 +653,7 @@ class Component extends DCLogic {
     this.lier(r.id, r.maj); this.updatedAt = r.data.updatedAt || 0;
     this.applyData(r.data, true);
     this.cloudDirty = false; this.setState({ cloud: 'ok', cloudAt: '', welcome: false });
-    this.flash('Planning chargé');
+    this.flash('Planning chargé'); this.pubSoon();
   }
   cloudSoon() {
     this.cloudDirty = true; clearTimeout(this.ct);
@@ -679,6 +681,7 @@ class Component extends DCLogic {
         return;
       }
       this.lier(l.id, maj);
+      this.pubSoon();
       const n = new Date(); this.setState({ cloud: 'ok', cloudAt: 'enregistré à ' + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds()) });
     } catch (e) { this.cloudDirty = true; this.cloudErr(e); }
     finally { this.cOccupe = false; if (this.cEncore) { this.cEncore = false; this.cloudSoon(); } }
@@ -703,7 +706,7 @@ class Component extends DCLogic {
     if (!d || !d.techs || !d.weeks) throw new Error('format');
     this.undoStack = []; this.redoStack = [];
     this.loading = true;
-    this.setState({ genMode: d.genMode || this.state.genMode, techs: d.techs, weeks: sansAvant(d.weeks), abs: d.abs || {}, force: (enLigne && d.force) || {}, client: d.client || '', createdBy: d.createdBy || '' }, () => { this.loading = false; });
+    this.setState({ autoPub: d.autoPub !== false, genMode: d.genMode || this.state.genMode, techs: d.techs, weeks: sansAvant(d.weeks), abs: d.abs || {}, force: (enLigne && d.force) || {}, client: d.client || '', createdBy: d.createdBy || '' }, () => { this.loading = false; });
   }
   idb(op, val, key) {
     key = key || 'file';
@@ -996,22 +999,40 @@ class Component extends DCLogic {
   // Ce qui part sur les tablettes : créneaux et noms seulement
   pubSig() { const s = this.state; return JSON.stringify([s.client, s.weeks, s.force, s.techs.map(t => [t.id, t.prenom, t.nom])]); }
   pubLu() { try { return JSON.parse(localStorage.getItem('astreinte-publication') || 'null'); } catch (e) { return null; } }
-  async publier() {
-    const s = this.state, agence = (s.client || '').trim();
-    if (!agence || this.estExemple()) return alert("C'est encore le planning d'exemple.\nOuvre ou restaure ton planning avant de publier.");
+  creneauxPub() {
     const en = x => x.slice(6, 10) + '-' + x.slice(3, 5) + '-' + x.slice(0, 2) + 'T' + x.slice(11);
-    const creneaux = this.expRows(borne(addDays(mondayOf(iso(new Date())), -28)), '2100-01-01').map(r => ({ w: mondayOf(en(r.debut).slice(0, 10)), t: r.type, n: r.name.trim(), d: en(r.debut), f: en(r.fin) }));
-    if (!creneaux.some(c => c.n)) return alert('Aucune astreinte à publier.');
-    const sig = this.pubSig();
-    try {
-      if (!(await window.recordAstreintes.publier(agence, { v: 1, creneaux, techs: s.techs.map(t => (t.prenom + ' ' + t.nom).trim()).filter(Boolean) }))) return;
-      const av = this.pubLu() || {}, id = this.lien().id, ancien = av.agence ? (av.id === id ? av.agence : '') : 'NOUVELLE AGENCE';
-      if (ancien && ancien !== agence) await window.recordAstreintes.retirer(ancien);
-      try { localStorage.setItem('astreinte-publication', JSON.stringify({ sig, le: Date.now(), agence, id })); } catch (e) {}
-      if (this.cloudDirty) this.cloudSoon();
-      this.flash('Astreintes publiées sur les tablettes');
-    } catch (e) { alert('Publication impossible.\n' + (e && e.message || '')); }
+    return this.expRows(borne(addDays(mondayOf(iso(new Date())), -28)), '2100-01-01').map(r => ({ w: mondayOf(en(r.debut).slice(0, 10)), t: r.type, n: r.name.trim(), d: en(r.debut), f: en(r.fin) }));
   }
+  // Publication automatique : quelques secondes après la dernière modification enregistrée.
+  // Un planning vidé n'est pas envoyé : les tablettes gardent la dernière version remplie.
+  pubSoon(ms) {
+    if (this.state.autoPub === false) return;
+    clearTimeout(this.pt); this.pt = setTimeout(() => this.publier(true), ms || 3000);
+  }
+  async publier(auto) {
+    const s = this.state, R = window.recordAstreintes, agence = (s.client || '').trim(), pb = this.pubLu() || {};
+    if (!agence || this.estExemple()) { if (!auto) alert("C'est encore le planning d'exemple.\nRestaure ou crée ton planning d'abord."); return; }
+    if (auto && (s.autoPub === false || !R.connecte())) return;
+    if (auto && (this.pOccupe || this.cloudDirty || this.cOccupe || this.painting)) return this.pubSoon();
+    if (this.pOccupe) return;
+    const sig = this.pubSig(), creneaux = this.creneauxPub();
+    if (auto && pb.sig === sig) return this.setState({ pubEtat: '' });
+    if (!creneaux.some(c => c.n)) { this.setState({ pubEtat: 'vide' }); if (!auto) alert('Aucune astreinte à publier.'); return; }
+    this.pOccupe = true; this.setState({ pubEtat: 'envoi' });
+    let ok = false;
+    try {
+      if (!(await R.publier(agence, { v: 1, creneaux, techs: s.techs.map(t => (t.prenom + ' ' + t.nom).trim()).filter(Boolean) }))) return this.setState({ pubEtat: '' });
+      const id = this.lien().id, ancien = pb.agence && pb.id === id ? pb.agence : '';
+      if (ancien && ancien !== agence) await R.retirer(ancien);
+      try { localStorage.setItem('astreinte-publication', JSON.stringify({ sig, le: Date.now(), agence, id })); } catch (e) {}
+      ok = true; this.setState({ pubEtat: '' });
+      if (!auto) this.reglePub(true);
+    } catch (e) {
+      this.setState({ pubEtat: 'echec' });
+      if (auto) this.pubSoon(30000); else alert('Publication impossible.\n' + (e && e.message || ''));
+    } finally { this.pOccupe = false; if (ok && this.pubSig() !== sig) this.pubSoon(); }
+  }
+  reglePub(oui) { if ((this.state.autoPub !== false) === oui) return; this.setState({ autoPub: oui }); this.updatedAt = Date.now(); setTimeout(() => this.cloudSoon(), 0); }
   expRows(from, to) {
     const { weeks, techs, client } = this.state, genFrom = from || this.state.genFrom, genTo = to || this.state.genTo;
     const T = id => techs.find(t => t.id === id);
@@ -1249,13 +1270,16 @@ class Component extends DCLogic {
       team, addTech: () => { const id = 't' + Date.now(); this.setState(st2 => ({ techs: st2.techs.concat({ id, prenom: '', nom: 'NOUVEAU', tel: '', mail: '', astreinte: true }) })); },
       setClient: e => this.setState({ client: e.target.value }), setCreatedBy: e => this.setState({ createdBy: e.target.value }),
       ...(() => {
-        const pb = this.pubLu(), ok = pb && pb.sig === this.pubSig(), d = pb && new Date(pb.le);
-        return { pubLabel: !pb ? 'Pas encore publié' : ok ? 'Publié le ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' à ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : 'Modifié depuis la publication', pubColor: ok ? '#9fd8a6' : '#f3c27a' };
+        const pb = this.pubLu(), ok = pb && pb.sig === this.pubSig(), d = pb && new Date(pb.le), auto = s.autoPub !== false, e = s.pubEtat;
+        const h = d ? pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' à ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : '';
+        const [l, c] = this.estExemple() ? ['', '#a8aaa6'] : !auto ? ['Non visible des techniciens', '#f3c27a'] : e === 'envoi' ? ['Envoi aux tablettes…', '#c4c5c1'] : ok ? ['✓ Tablettes à jour · ' + h, '#9fd8a6']
+          : e === 'echec' ? ['Tablettes : nouvel essai bientôt', '#f3c27a'] : e === 'vide' ? ['Planning vide : pas envoyé', '#f3c27a'] : ['Tablettes : mise à jour en attente', '#c4c5c1'];
+        return { pubLabel: l, pubColor: c, pubManuel: !auto };
       })(),
-      publier: () => this.publier(),
+      publier: () => this.publier(false),
       retirer: async () => {
-        if (!confirm('Retirer « ' + s.client + ' » des tablettes ?\nTon planning ici ne change pas.')) return;
-        try { if (await window.recordAstreintes.retirer((s.client || '').trim())) { localStorage.removeItem('astreinte-publication'); this.flash('Planning retiré des tablettes'); } } catch (e) { alert(e.message); }
+        if (!confirm('Retirer « ' + s.client + ' » des tablettes ?\nTon planning ici ne change pas. Les envois automatiques s\'arrêtent jusqu\'à ce que tu cliques sur « Publier aux techniciens ».')) return;
+        try { clearTimeout(this.pt); if (await window.recordAstreintes.retirer((s.client || '').trim())) { localStorage.removeItem('astreinte-publication'); this.reglePub(false); this.flash('Planning retiré des tablettes'); } } catch (e) { alert(e.message); }
       },
       expWeeks, expCount: expRows.length + ' ligne(s)', downloadCsv: () => this.downloadCsv()
     };
