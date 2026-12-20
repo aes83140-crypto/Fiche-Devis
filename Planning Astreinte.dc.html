@@ -82,9 +82,6 @@ select,input,button{font-family:inherit}
         </sc-for>
       </div>
       <button onClick="{{ generate }}" style="height:32px;padding:0 14px;border:0;border-radius:6px;background:#1f4e8c;color:#fff;font-size:13px;font-weight:600;cursor:pointer">Générer la sélection</button>
-      <sc-if value="{{ hasLock }}" hint-placeholder-val="{{ false }}">
-        <button onClick="{{ unlockSel }}" title="Passer en « Libre » les semaines verrouillées de la sélection, pour pouvoir les régénérer" style="height:32px;padding:0 12px;border:1px solid #1d1f22;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;font-weight:600;cursor:pointer">{{ unlockLabel }}</button>
-      </sc-if>
       <button onClick="{{ clearRange }}" style="height:32px;padding:0 12px;border:1px solid #d6d6d1;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;cursor:pointer">Vider la sélection</button>
       <div style="display:flex;gap:8px;margin-left:auto">
       <button onClick="{{ undo }}" title="Annuler la dernière modification (Ctrl+Z)" style="height:32px;padding:0 14px;border-radius:6px;background:#ffffff;color:#1d1f22;border:1px solid #1d1f22;font-size:13px;font-weight:600;cursor:pointer;opacity:{{ undoOp }};display:flex;align-items:center;gap:7px"><span style="font-size:17px;line-height:1">↶</span>Annuler<span style="min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#1f4e8c;color:#ffffff;font-size:11px;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;justify-content:center">{{ undoN }}</span></button>
@@ -97,7 +94,7 @@ select,input,button{font-family:inherit}
       <sc-if value="{{ hasGenMsg }}" hint-placeholder-val="{{ false }}">
         <div style="flex-basis:100%;padding:8px 12px;border-radius:6px;font-size:13px;font-weight:600;background:{{ genMsgBg }};color:{{ genMsgFg }}">{{ genMsg }}</div>
       </sc-if>
-      <span style="font-size:12px;color:#62645f;flex:1;min-width:240px;text-wrap:pretty">Les semaines « Verrouillé » ne sont jamais modifiées. Tient compte des CP, RTT, absences, arrêts et formations, et répartit TM1, week-ends et jours fériés.</span>
+      <span style="font-size:12px;color:#62645f;flex:1;min-width:240px;text-wrap:pretty">« Verrouillé » : le technicien que vous avez mis n'est jamais changé, seule une case vide à côté est complétée. Tient compte des CP, RTT, absences, arrêts et formations, et répartit TM1, week-ends et jours fériés.</span>
     </div>
 
     <sc-if value="{{ hasIssues }}" hint-placeholder-val="{{ false }}">
@@ -480,7 +477,7 @@ const DEBUT = '2027-01-04';
 const borne = d => d < DEBUT ? DEBUT : d;
 const sansAvant = weeks => Object.fromEntries(Object.entries(weeks || {}).filter(([w]) => w >= DEBUT));
 const LS = 'astreinte-planning-v1';
-const APP_VERSION = 'v2026-12.10';
+const APP_VERSION = 'v2026-12.11';
 
 class Component extends DCLogic {
   constructor(props) {
@@ -825,7 +822,16 @@ class Component extends DCLogic {
     const histFrom = addDays(start, -364);
     Object.entries(weeks).forEach(([w, v]) => { if ((w >= histFrom && w < start) || (w >= start && w <= end && (v.locked || !sel.has(w)))) count(w, v); });
     const rule = this.rule();
-    let done = 0, empty = 0;
+    let done = 0, empty = 0, plein = 0;
+    // Semaine verrouillée : le technicien imposé ne bouge jamais, seule une case restée vide est complétée.
+    const impose = w => { const v = weeks[w]; return v && v.locked ? { tm1: v.tm1 || '', tm2: v.tm2 || '' } : null; };
+    const suivantVerr = w => { const v = weeks[addDays(w, 7)]; return v && v.locked ? v.tm1 : ''; };
+    const pose = (w, tm1, tm2, im) => {
+      weeks[w] = { ...(im ? weeks[w] : {}), tm1, tm2, locked: !!im };
+      count(w, im ? { tm1: im.tm1 ? '' : tm1, tm2: im.tm2 ? '' : tm2 } : { tm1, tm2 });
+      if (im) { locked++; plein++; } else done++;
+      if (!tm1 || !tm2) empty++;
+    };
     const mixte = this.state.genMode === 'mixte';
     if (mixte || this.state.genMode === 'ordre') {
       let queue = elig.slice().reverse();
@@ -842,9 +848,9 @@ class Component extends DCLogic {
         const a = elig.filter(id => av[id]), m = Math.min(...a.map(id => av[id]));
         if (a.length && m >= 2) elig.filter(id => !av[id]).forEach(id => { cnt[id].tm1 += m - 1; cnt[id].hol = Math.max(cnt[id].hol, Math.min(...a.map(x => cnt[x].hol))); cnt[id].tm2 = Math.max(cnt[id].tm2, Math.min(...a.map(x => cnt[x].tm2))); });
       }
-      const choix = (w, prevTm1) => {
+      const choix = (w, prevTm1, pris) => {
         const nx = weeks[addDays(w, 7)], suivant = nx && nx.locked ? nx.tm1 : null;
-        const ok = queue.filter(id => id !== (rule ? prevTm1 : null) && this.avail(id, w, 'TM1'));
+        const ok = queue.filter(id => id !== pris && id !== (rule ? prevTm1 : null) && this.avail(id, w, 'TM1'));
         const garde = (l, test) => { const r = l.filter(test); return r.length ? r : l; };
         let c = garde(ok, id => id !== suivant);
         if (c.length < 2) return c[0] || '';
@@ -859,29 +865,33 @@ class Component extends DCLogic {
       for (let w = start; w <= end; w = addDays(w, 7)) {
         const prev = weeks[addDays(w, -7)] || {};
         if (!sel.has(w)) { const t = (weeks[w] || {}).tm1; if (queue.includes(t)) queue = queue.filter(x => x !== t).concat(t); continue; }
-        if (weeks[w] && weeks[w].locked) { locked++; const t = weeks[w].tm1; if (queue.includes(t)) queue = queue.filter(x => x !== t).concat(t); continue; }
-        const tm1 = mixte ? choix(w, prev.tm1) : queue.find(id => id !== (rule ? prev.tm1 : null) && this.avail(id, w, 'TM1')) || '';
-        if (tm1) queue = queue.filter(x => x !== tm1).concat(tm1);
-        let tm2 = '';
-        if (rule && prev.tm1 && prev.tm1 !== tm1 && elig.includes(prev.tm1) && this.avail(prev.tm1, w, 'TM2')) tm2 = prev.tm1;
+        const im = impose(w);
+        if (im && im.tm1 && im.tm2) { locked++; const t = im.tm1; if (queue.includes(t)) queue = queue.filter(x => x !== t).concat(t); continue; }
+        const libre = id => id !== (im && im.tm2) && id !== (rule ? prev.tm1 : null) && this.avail(id, w, 'TM1');
+        const tm1 = im && im.tm1 ? im.tm1 : mixte ? choix(w, prev.tm1, im && im.tm2) : queue.find(id => id !== suivantVerr(w) && libre(id)) || queue.find(libre) || '';
+        if (queue.includes(tm1)) queue = queue.filter(x => x !== tm1).concat(tm1);
+        let tm2 = im ? im.tm2 : '';
+        if (tm2) { /* imposé */ }
+        else if (rule && prev.tm1 && prev.tm1 !== tm1 && elig.includes(prev.tm1) && this.avail(prev.tm1, w, 'TM2')) tm2 = prev.tm1;
         else {
           const c = queue.slice().reverse().filter(id => id !== tm1 && this.avail(id, w, 'TM2'));
           tm2 = (mixte ? c.find(id => cnt[id].tm2 === Math.min(...c.map(x => cnt[x].tm2))) : c[0]) || '';
         }
-        weeks[w] = { tm1, tm2, locked: false };
-        if (mixte) count(w, weeks[w]);
-        done++; if (!tm1 || !tm2) empty++;
+        pose(w, tm1, tm2, im);
       }
-      if (!done) return fail('Rien à générer : les ' + locked + ' semaine(s) de la période sont « Verrouillé ». Cliquez sur « Verrouillé » pour les passer en « Libre ».');
-      return this.setState({ weeks, viewStart: start, genOk: !empty, genMsg: '✓ ' + (mixte ? 'Ordre + équilibre' : 'Rotation dans l\'ordre (bas → haut)') + ' : ' + done + ' semaine(s) générée(s) (S' + isoWeek(start) + ' → S' + isoWeek(end) + ')' + (locked ? ' · ' + locked + ' verrouillée(s) non modifiée(s)' : '') + (mixte ? (ajust.length ? ' · ordre ajusté : ' + ajust.join(', ') : ' · ordre respecté partout') : '') + (empty ? ' · ⚠ ' + empty + ' sans technicien disponible' : '') });
+      if (!done && !plein) return fail('Rien à générer : les ' + locked + ' semaine(s) de la période sont « Verrouillé ». Cliquez sur « Verrouillé » pour les passer en « Libre ».');
+      return this.setState({ weeks, viewStart: start, genOk: !empty, genMsg: '✓ ' + (mixte ? 'Ordre + équilibre' : 'Rotation dans l\'ordre (bas → haut)') + ' : ' + done + ' semaine(s) générée(s) (S' + isoWeek(start) + ' → S' + isoWeek(end) + ')' + (locked ? ' · ' + locked + ' verrouillée(s) gardée(s)' + (plein ? ' (case vide complétée sur ' + plein + ')' : '') : '') + (mixte ? (ajust.length ? ' · ordre ajusté : ' + ajust.join(', ') : ' · ordre respecté partout') : '') + (empty ? ' · ⚠ ' + empty + ' sans technicien disponible' : '') });
     }
     for (let w = start; w <= end; w = addDays(w, 7)) {
       if (!sel.has(w)) continue;
-      if (weeks[w] && weeks[w].locked) { locked++; continue; }
+      const im = impose(w);
+      if (im && im.tm1 && im.tm2) { locked++; continue; }
       const prevTm1 = (weeks[addDays(w, -7)] || {}).tm1;
       const nextW = addDays(w, 7), nextLocked = weeks[nextW] && weeks[nextW].locked ? weeks[nextW].tm1 : null;
       let best = '', bs = Infinity;
-      elig.forEach(id => {
+      if (im && im.tm1) best = im.tm1;
+      else elig.forEach(id => {
+        if (im && id === im.tm2) return;
         if (rule && id === prevTm1) return;
         if (id === nextLocked) return;
         if (!this.avail(id, w, 'TM1')) return;
@@ -892,18 +902,17 @@ class Component extends DCLogic {
         if (rule && !this.avail(id, nextW, 'TM2')) s += 60;
         if (s < bs) { bs = s; best = id; }
       });
-      let tm2 = '';
-      if (rule && prevTm1 && prevTm1 !== best && cnt[prevTm1] && this.avail(prevTm1, w, 'TM2')) tm2 = prevTm1;
+      let tm2 = im ? im.tm2 : '';
+      if (tm2) { /* imposé */ }
+      else if (rule && prevTm1 && prevTm1 !== best && cnt[prevTm1] && this.avail(prevTm1, w, 'TM2')) tm2 = prevTm1;
       else {
         let b2 = Infinity;
         elig.forEach(id => { if (id === best || !this.avail(id, w, 'TM2')) return; const s = cnt[id].tm2 * 10 + cnt[id].tm1; if (s < b2) { b2 = s; tm2 = id; } });
       }
-      weeks[w] = { tm1: best, tm2, locked: false };
-      count(w, weeks[w]);
-      done++; if (!best || !tm2) empty++;
+      pose(w, best, tm2, im);
     }
-    if (!done) return fail('Rien à générer : les ' + locked + ' semaine(s) de la période sont « Verrouillé ». Cliquez sur « Verrouillé » pour les passer en « Libre ».');
-    this.setState({ weeks, viewStart: start, genOk: !empty, genMsg: '✓ ' + done + ' semaine(s) générée(s) (S' + isoWeek(start) + ' → S' + isoWeek(end) + ')' + (locked ? ' · ' + locked + ' verrouillée(s) non modifiée(s)' : '') + (empty ? ' · ⚠ ' + empty + ' sans technicien disponible' : '') });
+    if (!done && !plein) return fail('Rien à générer : les ' + locked + ' semaine(s) de la période sont « Verrouillé ». Cliquez sur « Verrouillé » pour les passer en « Libre ».');
+    this.setState({ weeks, viewStart: start, genOk: !empty, genMsg: '✓ ' + done + ' semaine(s) générée(s) (S' + isoWeek(start) + ' → S' + isoWeek(end) + ')' + (locked ? ' · ' + locked + ' verrouillée(s) gardée(s)' + (plein ? ' (case vide complétée sur ' + plein + ')' : '') : '') + (empty ? ' · ⚠ ' + empty + ' sans technicien disponible' : '') });
   }
   clearRange() {
     const sel = new Set(this.state.sel || []);
@@ -1189,11 +1198,6 @@ class Component extends DCLogic {
       periodLabel, gridCols, weekCols, dayCols, rows, tools, legend,
       genFrom: s.genFrom, genTo: s.genTo,
       selCount: (s.sel || []).length ? (s.sel.length + ' semaine(s) sélectionnée(s) : ' + s.sel.map(w => 'S' + isoWeek(w)).join(', ')) : 'Aucune semaine sélectionnée — cliquez sur les en-têtes de semaine (Maj+clic = plusieurs d\'affilée)',
-      ...(() => {
-        const v = (s.sel || []).filter(w => s.weeks[w] && s.weeks[w].locked);
-        return { hasLock: v.length > 0, unlockLabel: 'Libérer ' + (v.length > 1 ? 'les ' + v.length + ' semaines verrouillées' : 'la semaine verrouillée'),
-          unlockSel: () => this.setState(x => { const weeks = { ...x.weeks }; v.forEach(w => { weeks[w] = { ...weeks[w], locked: false }; }); return { weeks, genMsg: '' }; }) };
-      })(),
       hasSel: (s.sel || []).length > 0, clearSel: () => this.setState({ sel: [], genMsg: '' }),
       setGenFrom: e => this.setState({ genFrom: e.target.value }), setGenTo: e => this.setState({ genTo: e.target.value }),
       genModes: [['ordre', 'Rotation dans l\'ordre', 'TM1 dans l\'ordre de la liste, du bas vers le haut (cliquer-glisser les noms pour réordonner). Le TM1 de la semaine passe TM2 la suivante.'], ['mixte', 'Ordre + équilibre', 'Chacun passe une fois avant que quelqu\'un repasse, dans l\'ordre de la liste. Tient compte des semaines verrouillées et répartit les jours fériés.'], ['equilibre', 'Équilibré auto', 'Répartit au mieux selon les compteurs (TM1, fériés, TM2).']].map(([k, l, tip]) => ({ label: l, tip, pick: () => this.setState({ genMode: k }), bg: s.genMode === k ? '#1d1f22' : '#ffffff', fg: s.genMode === k ? '#ffffff' : '#3d3f3b' })),
