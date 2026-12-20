@@ -77,6 +77,14 @@
     <h1>Astreintes</h1>
   </header>
 
+  <form class="card hidden" id="acces">
+    <p class="hint">Entre ton code personnel. Il n'est demandé qu'une fois sur cet appareil.</p>
+    <label for="code">Code personnel</label>
+    <input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required style="font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase">
+    <button class="btn" type="submit" id="go">Voir les astreintes</button>
+    <p class="hint" style="margin:12px 0 0">Pas de code ? Demande-le à ton responsable.</p>
+  </form>
+
   <div id="status" role="status"></div>
 
   <main id="vue" class="hidden">
@@ -101,14 +109,14 @@
 
   <div class="pied">
     <a href="Planning%20Astreinte.dc.html">Responsable : modifier le planning</a>
-    <div class="ver">v2026-12.6</div>
+    <div class="ver">v2026-12.7</div>
   </div>
 </div>
 
 <script>
 (function(){
   const $ = id => document.getElementById(id);
-  const K = { copie:'record-astreintes-copie', agence:'record-astreintes-agence', moi:'record-astreintes-moi' };
+  const K = { copie:'record-astreintes-copie', agence:'record-astreintes-agence', moi:'record-astreintes-moi', code:'record-astreintes-acces' };
   const lire = k => { try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } };
   const ecrire = (k, v) => { try{ v ? localStorage.setItem(k, v) : localStorage.removeItem(k); }catch(e){} };
   ecrire('record-astreintes-code', ''); // ancien code d'accès, plus utilisé
@@ -119,10 +127,19 @@
   let plannings = [], mois = null, choisi = null;
 
   function status(t, err){ $('status').textContent = t || ''; $('status').classList.toggle('err', !!err); }
-  async function demander(){
+  const net = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  // lien personnel (…#code=XXXXXXXX) : le code est gardé sur l'appareil, puis retiré de l'adresse
+  let lienCode = '';
+  const prendLien = () => { const m = location.hash.match(/code=([A-Za-z0-9-]+)/); if(m){ lienCode = net(m[1]); try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){} } };
+  function demandeCode(msg){
+    plannings = []; ecrire(K.copie, '');
+    $('vue').classList.add('hidden'); $('acces').classList.remove('hidden'); status(msg || '', !!msg); $('code').focus();
+  }
+  async function demander(code){
+    const admin = window.recordAdminPret && await window.recordAdminPret() && window.recordAdminToken();
     const r = await fetch(window.RECORD_SUPABASE_URL + '/rest/v1/rpc/astreintes_lire', {
       method:'POST', cache:'no-store',
-      headers:{ apikey: window.RECORD_SUPABASE_KEY, Authorization:'Bearer ' + window.RECORD_SUPABASE_KEY, 'Content-Type':'application/json' }, body:'{}'
+      headers:{ apikey: window.RECORD_SUPABASE_KEY, Authorization:'Bearer ' + (admin || window.RECORD_SUPABASE_KEY), 'Content-Type':'application/json' }, body: JSON.stringify({ p_code: code || null })
     });
     if(!r.ok) throw new Error('http ' + r.status);
     return r.json();
@@ -204,17 +221,40 @@
   }
   function majLe(p){ return p ? 'Planning publié le ' + fmt(new Date(p.maj), { day:'numeric', month:'long' }) + '.' : ''; }
 
-  async function charge(){
-    if($('vue').classList.contains('hidden')) status('Chargement…');
-    let hors = false;
-    try{ plannings = await demander() || []; ecrire(K.copie, JSON.stringify(plannings)); choisi = null; }
+  async function charge(saisi){
+    const garde = lire(K.code), code = saisi || lienCode || garde;
+    if($('vue').classList.contains('hidden') && $('acces').classList.contains('hidden')) status('Chargement…');
+    let d, hors = false;
+    try{ d = await demander(code); }
     catch(e){
-      try{ plannings = JSON.parse(lire(K.copie) || 'null'); }catch(x){ plannings = null; }
-      if(!plannings){ plannings = []; status('Pas de connexion. Réessaie quand tu as du réseau.', true); return; }
+      if(saisi){ status('Pas de connexion. Réessaie quand tu as du réseau.', true); return; }
+      try{ d = JSON.parse(lire(K.copie) || 'null'); }catch(x){ d = null; }
+      if(!d){ status('Pas de connexion. Réessaie quand tu as du réseau.', true); return; }
       hors = true;
     }
+    if(!d){
+      ecrire(K.code, ''); lienCode = '';
+      // une vérification en arrière-plan n'efface pas un code en cours de saisie
+      if(!saisi && !code && !$('acces').classList.contains('hidden')) return;
+      demandeCode(code ? "Ce code n'est pas valable. Vérifie-le ou demande-le à ton responsable." : '');
+      return;
+    }
+    plannings = d;
+    if(!hors){
+      const moi = d[0] && d[0].moi;
+      if(moi && code !== garde){ ecrire(K.code, code); ecrire(K.moi, moi); mois = null; }
+      lienCode = ''; choisi = null; ecrire(K.copie, JSON.stringify(d));
+      if(saisi && !moi){ status("Ce code n'est pas valable. Vérifie-le ou demande-le à ton responsable.", true); return; }
+    }
+    $('acces').classList.add('hidden'); $('code').value = '';
     const p = affiche(); if(p) status((hors ? 'Pas de connexion : dernière version connue. ' : '') + majLe(p));
   }
+  $('acces').addEventListener('submit', async e => {
+    e.preventDefault(); const c = net($('code').value);
+    if(c.length !== 8){ status('Le code fait 8 caractères.', true); return; }
+    $('go').disabled = true; try{ await charge(c); } finally{ $('go').disabled = false; }
+  });
+  window.addEventListener('hashchange', () => { prendLien(); if(lienCode) charge(); });
   const va = n => { mois = new Date(mois.getFullYear(), mois.getMonth() + n, 1); choisi = null; affiche(); };
   $('prec').addEventListener('click', () => va(-1));
   $('suiv').addEventListener('click', () => va(1));
@@ -223,7 +263,7 @@
   $('agence').addEventListener('change', e => { ecrire(K.agence, e.target.value); mois = null; choisi = null; status(majLe(affiche())); });
   $('moi').addEventListener('change', e => { ecrire(K.moi, e.target.value); affiche(); });
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') charge(); });
-  charge();
+  prendLien(); charge();
 })();
 </script>
 </body>

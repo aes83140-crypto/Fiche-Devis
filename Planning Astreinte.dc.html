@@ -395,10 +395,32 @@ select,input,button{font-family:inherit}
       </sc-for>
     </div>
     </sc-if>
+    <div style="display:flex;flex-direction:column;gap:12px;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:260px">
+          <span style="font-size:14px;font-weight:600">Codes personnels</span>
+          <span style="font-size:12px;color:#62645f;text-wrap:pretty">Un code est créé tout seul pour chaque technicien de la liste Équipe, et coupé tout seul quand tu l'en retires. Envoie à chacun son message : il ouvre son lien une fois par appareil, et c'est tout.</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+          <button onClick="{{ accesBascule }}" style="height:34px;padding:0 14px;border:1px solid {{ accesBd }};border-radius:6px;background:{{ accesBg }};color:{{ accesFg }};font-size:13px;font-weight:600;cursor:pointer">{{ accesBouton }}</button>
+          <span role="status" style="font-size:12px;font-weight:600;color:{{ accesColor }}">{{ accesEtat }}</span>
+        </div>
+      </div>
+      <sc-for list="{{ acces }}" as="a" hint-placeholder-count="3">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:10px;border-top:1px solid #ededea">
+          <div style="display:flex;flex-direction:column;flex:1;min-width:170px"><span style="font-size:13px;font-weight:600">{{ a.nom }}</span><span style="font-size:12px;color:{{ a.etatColor }}">{{ a.etat }}</span></div>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:14px;letter-spacing:.06em;min-width:96px;color:{{ a.codeColor }}">{{ a.code }}</span>
+          <button onClick="{{ a.copier }}" style="height:32px;padding:0 12px;border:1px solid #1d1f22;border-radius:6px;background:#fff;color:#1d1f22;font-size:12px;font-weight:600;cursor:pointer">Copier le message</button>
+          <sc-if value="{{ a.aMail }}" hint-placeholder-val="{{ true }}"><a href="{{ a.mailto }}" style="height:30px;display:inline-flex;align-items:center;padding:0 12px;border:1px solid #1d1f22;border-radius:6px;color:#1d1f22;font-size:12px;font-weight:600;text-decoration:none">Mail</a></sc-if>
+          <button onClick="{{ a.nouveau }}" style="height:32px;padding:0 12px;border:1px solid #1d1f22;border-radius:6px;background:#fff;color:#1d1f22;font-size:12px;font-weight:600;cursor:pointer">Nouveau code</button>
+          <button onClick="{{ a.couper }}" style="height:32px;padding:0 12px;border:1px solid #c0392b;border-radius:6px;background:#fff;color:#a92e21;font-size:12px;font-weight:600;cursor:pointer">{{ a.couperLabel }}</button>
+        </div>
+      </sc-for>
+    </div>
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
       <div style="display:flex;flex-direction:column;gap:2px;flex:1;min-width:260px">
-        <span style="font-size:14px;font-weight:600">Accès des techniciens</span>
-        <span style="font-size:12px;color:#62645f;text-wrap:pretty">Chaque modification est envoyée automatiquement aux tablettes. Les techniciens consultent sans rien pouvoir modifier. La page est ouverte à toute personne qui a l'adresse : seuls les noms et les créneaux y figurent.</span>
+        <span style="font-size:14px;font-weight:600">Envoi aux tablettes</span>
+        <span style="font-size:12px;color:#62645f;text-wrap:pretty">Chaque modification est envoyée automatiquement aux tablettes. Les techniciens consultent sans rien pouvoir modifier. Seuls les noms et les créneaux TM1 / TM2 sont envoyés.</span>
       </div>
       <button onClick="{{ retirer }}" style="height:32px;padding:0 14px;border:1px solid #1d1f22;border-radius:6px;background:#fff;color:#1d1f22;font-size:13px;font-weight:600;cursor:pointer">Retirer ce planning des tablettes</button>
     </div>
@@ -495,7 +517,7 @@ const DEBUT = '2027-01-04';
 const borne = d => d < DEBUT ? DEBUT : d;
 const sansAvant = weeks => Object.fromEntries(Object.entries(weeks || {}).filter(([w]) => w >= DEBUT));
 const LS = 'astreinte-planning-v1';
-const APP_VERSION = 'v2026-12.15';
+const APP_VERSION = 'v2026-12.16';
 
 class Component extends DCLogic {
   constructor(props) {
@@ -546,6 +568,7 @@ class Component extends DCLogic {
   componentWillUnmount() { window.removeEventListener('mouseup', this.onUp); window.removeEventListener('keydown', this.onKey); }
   componentDidUpdate() {
     const s = this.state, ps = this.prevSnap || s;
+    if (s.tab !== this.lastTab) { this.lastTab = s.tab; if (s.tab === 'settings') this.chargeAcces(); }
     this.prevSnap = { welcome: s.welcome, techs: s.techs, weeks: s.weeks, abs: s.abs, force: s.force, client: s.client, createdBy: s.createdBy };
     if (ps.welcome && !s.welcome) try { localStorage.setItem('astreinte-welcome-done', '1'); } catch (e) {}
     if (s.genMode !== this.lastGenMode) { const ch = this.lastGenMode !== undefined; this.lastGenMode = s.genMode; if (ch) { if (!this.loading) { this.updatedAt = Date.now(); this.cloudSoon(); } try { localStorage.setItem(LS, JSON.stringify(this.data())); } catch (e) {} } }
@@ -681,7 +704,7 @@ class Component extends DCLogic {
         return;
       }
       this.lier(l.id, maj);
-      this.pubSoon();
+      this.pubSoon(); if (this.state.tab === 'settings') this.chargeAcces();
       const n = new Date(); this.setState({ cloud: 'ok', cloudAt: 'enregistré à ' + pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds()) });
     } catch (e) { this.cloudDirty = true; this.cloudErr(e); }
     finally { this.cOccupe = false; if (this.cEncore) { this.cEncore = false; this.cloudSoon(); } }
@@ -999,6 +1022,15 @@ class Component extends DCLogic {
   // Ce qui part sur les tablettes : créneaux et noms seulement
   pubSig() { const s = this.state; return JSON.stringify([s.client, s.weeks, s.force, s.techs.map(t => [t.id, t.prenom, t.nom])]); }
   pubLu() { try { return JSON.parse(localStorage.getItem('astreinte-publication') || 'null'); } catch (e) { return null; } }
+  async chargeAcces() { // relu aussi au retour sur l'onglet, pour voir qui a ouvert son lien
+    if (!this.accesVis) { this.accesVis = () => { if (!document.hidden && this.state.tab === 'settings') this.chargeAcces(); }; document.addEventListener('visibilitychange', this.accesVis); }
+    const R = window.recordAstreintes, id = this.lien().id;
+    if (!R || !R.connecte() || !id || this.estExemple()) return this.setState({ acces: null });
+    try { const a = await R.acces(id); if (this.lien().id === id) this.setState({ acces: a }); } catch (e) { this.flash(e.message); }
+  }
+  async accesAction(f, msg) {
+    try { await f(window.recordAstreintes, this.lien().id); await this.chargeAcces(); if (msg) this.flash(msg); } catch (e) { alert(e.message); }
+  }
   creneauxPub() {
     const en = x => x.slice(6, 10) + '-' + x.slice(3, 5) + '-' + x.slice(0, 2) + 'T' + x.slice(11);
     return this.expRows(borne(addDays(mondayOf(iso(new Date())), -28)), '2100-01-01').map(r => ({ w: mondayOf(en(r.debut).slice(0, 10)), t: r.type, n: r.name.trim(), d: en(r.debut), f: en(r.fin) }));
@@ -1275,6 +1307,36 @@ class Component extends DCLogic {
         const [l, c] = this.estExemple() ? ['', '#a8aaa6'] : !auto ? ['Non visible des techniciens', '#f3c27a'] : e === 'envoi' ? ['Envoi aux tablettes…', '#c4c5c1'] : ok ? ['✓ Tablettes à jour · ' + h, '#9fd8a6']
           : e === 'echec' ? ['Tablettes : nouvel essai bientôt', '#f3c27a'] : e === 'vide' ? ['Planning vide : pas envoyé', '#f3c27a'] : ['Tablettes : mise à jour en attente', '#c4c5c1'];
         return { pubLabel: l, pubColor: c, pubManuel: !auto };
+      })(),
+      ...(() => {
+        const A = s.acces, obl = A && A.obligatoire, L = (A && A.liste) || [], mails = Object.fromEntries(s.techs.map(t => [t.id, t.mail || ''])), vus = L.filter(x => x.vu).length;
+        const page = location.href.replace(/[^/]*$/, '') + 'astreintes.html';
+        return {
+          accesBouton: obl ? 'Ne plus demander le code' : 'Rendre le code obligatoire', accesBg: obl ? '#fff' : '#1f4e8c', accesFg: obl ? '#1d1f22' : '#fff', accesBd: obl ? '#1d1f22' : '#1f4e8c',
+          accesEtat: !A ? '' : (obl ? '✓ Code obligatoire' : 'Page ouverte à tous') + ' · ' + vus + ' sur ' + L.length + ' l\'ont ouvert', accesColor: obl ? '#2f7d3b' : '#8a5a00',
+          accesBascule: async () => {
+            await this.chargeAcces(); // qui a ouvert son lien entre-temps ?
+            const N = this.state.acces; if (!N) return alert('Connecte-toi et enregistre ton planning d\'abord.');
+            if (N.obligatoire !== !!obl) return;
+            const sans = N.liste.filter(x => !x.vu && !x.bloque).map(x => x.nom);
+            if (!obl && !confirm('Rendre le code obligatoire ?\n\n' + (sans.length ? 'Pas encore ouvert leur lien (' + sans.length + ') : ' + sans.join(', ') + '.\nIls devront utiliser leur lien ou leur code pour voir les astreintes.' : 'Tous les techniciens ont déjà ouvert leur lien.'))) return;
+            if (obl && !confirm('Ne plus demander le code ?\nToute personne qui a l\'adresse pourra voir les astreintes.')) return;
+            this.accesAction(R => R.codeObligatoire(!obl), obl ? 'La page est ouverte à tous' : 'Le code est maintenant obligatoire');
+          },
+          acces: L.map(x => {
+            const c = x.code.slice(0, 4) + '-' + x.code.slice(4), d = x.vu && new Date(x.vu), mail = mails[x.tech_id];
+            const txt = 'Bonjour ' + x.nom.split(' ')[0] + ',\n\nVoici ton accès personnel au planning des astreintes :\n' + page + '#code=' + x.code + '\n\nOuvre ce lien une fois sur ta tablette et sur ton téléphone : ils s\'en souviendront. Si l\'appli te demande un code, entre ' + c + '.\n\nCe lien est à ton nom, merci de ne pas le transmettre.' + (s.createdBy ? '\n\n' + s.createdBy : '');
+            return {
+              nom: x.nom, code: x.bloque ? 'coupé' : c, codeColor: x.bloque ? '#a92e21' : '#1d1f22',
+              etat: x.bloque ? 'Accès coupé' : d ? 'Vu le ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + ' à ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) : 'Pas encore ouvert', etatColor: x.bloque ? '#a92e21' : d ? '#2f7d3b' : '#62645f',
+              aMail: !!mail && !x.bloque, mailto: 'mailto:' + encodeURIComponent(mail || '').replace(/%40/g, '@') + '?subject=' + encodeURIComponent('Ton accès au planning des astreintes') + '&body=' + encodeURIComponent(txt.replace(/\n/g, '\r\n')),
+              copier: async () => { if (x.bloque) return alert('Son accès est coupé : rétablis-le d\'abord.'); try { await navigator.clipboard.writeText(txt); this.flash('Message pour ' + x.nom + ' copié'); } catch (e) { prompt('Copie ce message :', txt); } },
+              nouveau: () => { if (confirm('Créer un nouveau code pour ' + x.nom + ' ?\nL\'ancien ne marchera plus, il faudra lui renvoyer son message.')) this.accesAction((R, id) => R.renouveler(id, x.tech_id), 'Nouveau code créé'); },
+              couperLabel: x.bloque ? 'Rétablir' : 'Couper',
+              couper: () => { if (x.bloque || confirm('Couper l\'accès de ' + x.nom + ' ?' + (obl ? '' : '\nTant que le code n\'est pas obligatoire, il pourra quand même voir la page.'))) this.accesAction((R, id) => R.bloquer(id, x.tech_id, !x.bloque), x.bloque ? 'Accès rétabli' : 'Accès coupé'); }
+            };
+          })
+        };
       })(),
       publier: () => this.publier(false),
       retirer: async () => {
