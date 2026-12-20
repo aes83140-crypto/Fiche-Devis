@@ -471,25 +471,30 @@ const ABS_CODES = ['CP', 'RTT', 'ABS', 'AT', 'FORM'];
 const TM1_DAYS = [0, 3, 4, 5, 6], TM2_DAYS = [1, 2];
 // Exemple fictif : cette page est publiée en ligne, ne jamais y écrire de vrais noms ni numéros.
 const SEED_TECHS = ['A', 'B', 'C', 'D', 'E', 'F'].map((l, i) => ({ id: 'exemple-' + l.toLowerCase(), prenom: 'Technicien', nom: l, tel: '', mail: '', astreinte: i < 4 }));
-const SEED_WEEKS = (() => { const ids = SEED_TECHS.filter(t => t.astreinte).map(t => t.id), n = ids.length, m = mondayOf(iso(new Date())), o = {}; for (let i = 0; i < 8; i++) o[addDays(m, 7 * (i - 1))] = { tm1: ids[(i + 1) % n], tm2: ids[i % n], locked: true }; return o; })();
+const SEED_WEEKS = (() => { const ids = SEED_TECHS.filter(t => t.astreinte).map(t => t.id), n = ids.length, m = addDays([mondayOf(iso(new Date())), '2027-01-04'].sort()[1], 7), o = {}; for (let i = 0; i < 8; i++) o[addDays(m, 7 * (i - 1))] = { tm1: ids[(i + 1) % n], tm2: ids[i % n], locked: true }; return o; })();
+// Premier lundi du planning : rien n'est affiché, repris ni publié avant.
+const DEBUT = '2027-01-04';
+const borne = d => d < DEBUT ? DEBUT : d;
+const sansAvant = weeks => Object.fromEntries(Object.entries(weeks || {}).filter(([w]) => w >= DEBUT));
 const LS = 'astreinte-planning-v1';
-const APP_VERSION = 'v2026-12.8';
+const APP_VERSION = 'v2026-12.9';
 
 class Component extends DCLogic {
   constructor(props) {
     super(props);
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+    if (saved.weeks) saved.weeks = sansAvant(saved.weeks);
     const today = iso(new Date());
     const mon = mondayOf(today);
     this.state = {
       techs: saved.techs || SEED_TECHS, weeks: saved.weeks || SEED_WEEKS, abs: saved.abs || {}, force: (this.lien().id && saved.force) || {},
       client: saved.client || 'AGENCE EXEMPLE', createdBy: saved.createdBy || '',
-      tab: 'planning', viewStart: addDays(mon, -7), tool: 'none',
+      tab: 'planning', viewStart: borne(addDays(mon, -7)), tool: 'none',
       ...(() => {
         const ws = Object.keys(saved.weeks || SEED_WEEKS).filter(w => { const v = (saved.weeks || SEED_WEEKS)[w]; return v && (v.tm1 || v.tm2) && v.locked; }).sort();
         const lastLocked = ws[ws.length - 1];
-        const from = lastLocked && addDays(lastLocked, 7) > mon ? addDays(lastLocked, 7) : addDays(mon, 7);
+        const from = lastLocked && addDays(lastLocked, 7) > mon ? addDays(lastLocked, 7) : borne(addDays(mon, 7));
         return { genFrom: from, genTo: addDays(from, 7 * 26 - 1) };
       })(),
       form: { tech: '', code: 'CP', du: today, au: today }, formError: '', toast: '', fileState: 'none', fileName: '', savedAt: '',
@@ -669,7 +674,7 @@ class Component extends DCLogic {
     if (!d || !d.techs || !d.weeks) throw new Error('format');
     this.undoStack = []; this.redoStack = [];
     this.loading = true;
-    this.setState({ genMode: d.genMode || this.state.genMode, techs: d.techs, weeks: d.weeks, abs: d.abs || {}, force: (enLigne && d.force) || {}, client: d.client || '', createdBy: d.createdBy || '' }, () => { this.loading = false; });
+    this.setState({ genMode: d.genMode || this.state.genMode, techs: d.techs, weeks: sansAvant(d.weeks), abs: d.abs || {}, force: (enLigne && d.force) || {}, client: d.client || '', createdBy: d.createdBy || '' }, () => { this.loading = false; });
   }
   idb(op, val, key) {
     key = key || 'file';
@@ -944,7 +949,7 @@ class Component extends DCLogic {
     const s = this.state, agence = (s.client || '').trim();
     if (!agence || this.estExemple()) return alert("C'est encore le planning d'exemple.\nOuvre ou restaure ton planning avant de publier.");
     const en = x => x.slice(6, 10) + '-' + x.slice(3, 5) + '-' + x.slice(0, 2) + 'T' + x.slice(11);
-    const creneaux = this.expRows(addDays(mondayOf(iso(new Date())), -28), '2100-01-01').map(r => ({ w: mondayOf(en(r.debut).slice(0, 10)), t: r.type, n: r.name.trim(), d: en(r.debut), f: en(r.fin) }));
+    const creneaux = this.expRows(borne(addDays(mondayOf(iso(new Date())), -28)), '2100-01-01').map(r => ({ w: mondayOf(en(r.debut).slice(0, 10)), t: r.type, n: r.name.trim(), d: en(r.debut), f: en(r.fin) }));
     if (!creneaux.some(c => c.n)) return alert('Aucune astreinte à publier.');
     const sig = this.pubSig();
     try {
@@ -1140,9 +1145,9 @@ class Component extends DCLogic {
     return {
       tabs, toast: s.toast, client: s.client, createdBy: s.createdBy,
       isPlanning: s.tab === 'planning', isAbs: s.tab === 'abs', isTeam: s.tab === 'team', isExport: s.tab === 'export',
-      prev: () => this.setState({ viewStart: addDays(s.viewStart, -7 * (nW - 1)) }),
+      prev: () => this.setState({ viewStart: borne(addDays(s.viewStart, -7 * (nW - 1))) }),
       next: () => this.setState({ viewStart: addDays(s.viewStart, 7 * (nW - 1)) }),
-      goToday: () => this.setState({ viewStart: addDays(mondayOf(today), -7) }),
+      goToday: () => this.setState({ viewStart: borne(addDays(mondayOf(today), -7)) }),
       issues, hasIssues: issues.length > 0, issueCount: issues.length + ' problème(s) de couverture',
       welcome: !!s.welcome, wClient: s.wClient, wResp: s.wResp, wErr: s.wErr, canFile: !!window.showSaveFilePicker,
       setWClient: e => this.setState({ wClient: e.target.value, wErr: '' }), setWResp: e => this.setState({ wResp: e.target.value, wErr: '' }),

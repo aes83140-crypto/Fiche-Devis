@@ -101,7 +101,7 @@
 
   <div class="pied">
     <a href="Planning%20Astreinte.dc.html">Responsable : modifier le planning</a>
-    <div class="ver">v2026-12.5</div>
+    <div class="ver">v2026-12.6</div>
   </div>
 </div>
 
@@ -114,6 +114,8 @@
   ecrire('record-astreintes-code', ''); // ancien code d'accès, plus utilisé
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const COUL = { TM1:'#1F4E8C', TM2:'#b0524c' };
+  const DEBUT = new Date(2027, 0, 1); // le calendrier commence en janvier 2027
+  const moisDe = d => { const m = new Date(d.getFullYear(), d.getMonth(), 1); return m < DEBUT ? DEBUT : m; };
   let plannings = [], mois = null, choisi = null;
 
   function status(t, err){ $('status').textContent = t || ''; $('status').classList.toggle('err', !!err); }
@@ -143,7 +145,7 @@
     return o;
   }
   const courant = () => plannings.find(x => x.agence === lire(K.agence)) || plannings[0];
-  const creneaux = () => ((courant() || {}).data || {}).creneaux || [];
+  const creneaux = () => (((courant() || {}).data || {}).creneaux || []).filter(c => c.w >= '2027-01-04');
   const noms = () => [...new Set(creneaux().map(c => c.n).concat(((courant() || {}).data || {}).techs || []).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
   // nom de famille seul (en majuscules dans le planning), initiale ajoutée en cas d'homonyme
   const famille = n => { const m = n.split(/\s+/).filter(x => x.length > 1 && x === x.toUpperCase()); return m.join(' ') || n; };
@@ -165,7 +167,7 @@
 
     const m = moi && tous.find(x => x.n === moi && new Date(x.f) > now);
     $('prochaine').textContent = !moi ? '' : m ? 'Ta prochaine astreinte : ' + m.t + ', du ' + quand(m.d) + ' au ' + quand(m.f) + '.' : 'Aucune astreinte prévue pour toi.';
-    if(!mois){ const a = c || !suite ? now : new Date(suite.d); mois = new Date(a.getFullYear(), a.getMonth(), 1); }
+    if(!mois){ const a = c || !suite ? now : new Date(suite.d); mois = moisDe(a); }
     grille(tous, ns, moi);
     $('vue').classList.remove('hidden');
     return p;
@@ -180,6 +182,7 @@
       const bandes = [];
       for(let k = 0; k < 7; k++){
         const d = plus(l, k), f = fer[cle(d)];
+        if(d < DEBUT){ h += '<div class="j" style="grid-column:' + (k + 2) + '"></div>'; continue; }
         h += '<div class="j' + (k > 4 ? ' we' : '') + (d.getMonth() !== mois.getMonth() ? ' hors' : '') + (f ? ' ferie' : '') + (cle(d) === cle(now) ? ' auj' : '') + '" style="grid-column:' + (k + 2) + '"' + (f ? ' title="' + esc(f) + '"' : '') + '><span>' + d.getDate() + '</span></div>';
         // le technicien affiché est celui d'astreinte ce soir-là (à 20 h)
         const soir = new Date(d); soir.setHours(20);
@@ -197,7 +200,7 @@
     const s = choisi != null && tous[choisi];
     $('detail').innerHTML = s ? '<b>' + esc(s.n || 'Non attribué') + '</b> · ' + esc(s.t) + ' · du ' + esc(quand(s.d)) + ' au ' + esc(quand(s.f)) : 'Touche un nom pour voir les horaires exacts.';
     const ds = tous.map(x => +new Date(x.d)), min = Math.min(+now, ...ds), max = Math.max(+now, ...ds);
-    $('prec').disabled = +mois <= min; $('suiv').disabled = +plus(fin, 1) > max;
+    $('prec').disabled = +mois <= Math.max(min, +DEBUT); $('suiv').disabled = +plus(fin, 1) > max;
   }
   function majLe(p){ return p ? 'Planning publié le ' + fmt(new Date(p.maj), { day:'numeric', month:'long' }) + '.' : ''; }
 
@@ -215,7 +218,7 @@
   const va = n => { mois = new Date(mois.getFullYear(), mois.getMonth() + n, 1); choisi = null; affiche(); };
   $('prec').addEventListener('click', () => va(-1));
   $('suiv').addEventListener('click', () => va(1));
-  $('auj').addEventListener('click', () => { const n = new Date(); mois = new Date(n.getFullYear(), n.getMonth(), 1); choisi = null; affiche(); });
+  $('auj').addEventListener('click', () => { const n = new Date(); mois = moisDe(n); choisi = null; affiche(); });
   $('grille').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if(!b) return; choisi = +b.dataset.i; affiche(); const x = document.querySelector('[data-i="' + choisi + '"]'); if(x) x.focus({ preventScroll:true }); });
   $('agence').addEventListener('change', e => { ecrire(K.agence, e.target.value); mois = null; choisi = null; status(majLe(affiche())); });
   $('moi').addEventListener('change', e => { ecrire(K.moi, e.target.value); affiche(); });
