@@ -477,7 +477,7 @@ const DEBUT = '2027-01-04';
 const borne = d => d < DEBUT ? DEBUT : d;
 const sansAvant = weeks => Object.fromEntries(Object.entries(weeks || {}).filter(([w]) => w >= DEBUT));
 const LS = 'astreinte-planning-v1';
-const APP_VERSION = 'v2026-12.11';
+const APP_VERSION = 'v2026-12.12';
 
 class Component extends DCLogic {
   constructor(props) {
@@ -816,11 +816,11 @@ class Component extends DCLogic {
     const cnt = {}; elig.forEach(id => cnt[id] = { tm1: 0, tm2: 0, hol: 0, last: -99 });
     const holIn = w => TM1_DAYS.filter(k => HOL[addDays(w, k)]).length;
     const count = (w, v) => {
-      if (v.tm1 && cnt[v.tm1]) { cnt[v.tm1].tm1++; cnt[v.tm1].hol += holIn(w); cnt[v.tm1].last = Math.max(cnt[v.tm1].last, wIdx(w)); }
+      if (v.tm1 && cnt[v.tm1]) { cnt[v.tm1].tm1++; cnt[v.tm1].hol += holIn(w); if (w <= end) cnt[v.tm1].last = Math.max(cnt[v.tm1].last, wIdx(w)); }
       if (v.tm2 && cnt[v.tm2]) cnt[v.tm2].tm2++;
     };
     const histFrom = addDays(start, -364);
-    Object.entries(weeks).forEach(([w, v]) => { if ((w >= histFrom && w < start) || (w >= start && w <= end && (v.locked || !sel.has(w)))) count(w, v); });
+    Object.entries(weeks).forEach(([w, v]) => { if (w >= histFrom && (v.locked || !sel.has(w))) count(w, v); }); // semaines d'après comprises : elles sont déjà promises
     const rule = this.rule();
     let done = 0, empty = 0, plein = 0;
     // Semaine verrouillée : le technicien imposé ne bouge jamais, seule une case restée vide est complétée.
