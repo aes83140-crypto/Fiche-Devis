@@ -30,7 +30,7 @@
     if(!window.recordAdminLogin) throw new Error('Connexion indisponible : config.js non chargé');
     if(window.recordAdminPret) await window.recordAdminPret();
     if(window.recordAdminToken()) return true;
-    const v = await boite('Connexion administrateur', "Même compte que dans ⚙️ Administration. Tu restes connecté 30 jours sur cet appareil.", [
+    const v = await boite('Connexion administrateur', "Tu restes connecté 30 jours sur cet appareil.", [
       { label:'E-mail', type:'email', auto:'username' }, { label:'Mot de passe', type:'password', auto:'current-password' }], 'Se connecter');
     if(!v) return false;
     let ok; try{ ok = await window.recordAdminLogin(v[0], v[1]); }catch(e){ throw new Error('Pas de connexion à Supabase'); }
@@ -52,6 +52,9 @@
   }
   window.recordAstreintes = {
     connexion,
+    /* session de 30 jours encore présente sur l'appareil, même si le réseau manque pour la renouveler */
+    memorise(){ try{ const s = JSON.parse(localStorage.getItem('record-admin-session') || 'null'); return !!(s && Date.now() < s.fin); }catch(e){ return false; } },
+    admin(){ return api('rpc/suis_admin', { method:'POST', body:'{}' }); },
     connecte(){ return !!(window.recordAdminToken && window.recordAdminToken()); },
     liste(){ return api('astreintes_plannings?select=id,maj,client:data->>client&order=maj.desc', { method:'GET' }); },
     async ouvrir(id){ return (await api('astreintes_plannings?select=id,maj,data&id=eq.' + id, { method:'GET' }))[0] || null; },
