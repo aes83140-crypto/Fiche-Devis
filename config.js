@@ -16,7 +16,7 @@ window.RECORD_SUPABASE_URL = 'https://aviixriaxyoumhxndzdw.supabase.co';
 window.RECORD_SUPABASE_KEY = 'sb_publishable_3q4W4qZgUiNjhQrP2DPWQw_BKjNxp06';
 
 /* Version de ce fichier — sert uniquement de repère visuel dans la Console (F12). */
-window.RECORD_CONFIG_VERSION = 'v2026-12.3';
+window.RECORD_CONFIG_VERSION = 'v2026-12.4';
 
 /* Connexion administrateur (Supabase Auth). Le mot de passe n'est écrit nulle part :
    Supabase le vérifie et renvoie un jeton d'environ 1 h, renouvelé tout seul pendant
@@ -205,7 +205,14 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.3';
     if(l && !l.coupe){ garde({ jeton:l.jeton, nom:l.nom, coupe:1 }); met('record-astreintes-copie', null); if(ecran) ecran.innerHTML = ''; }
     verrouille(l ? "Cet appareil n'a plus accès. Vois avec Christophe BATAILLE." : '');
   }
-  window.recordAcces = { jeton:jeton, responsable:admin, nom:function(){ return (lien() || {}).nom || ''; }, rpc:rpc, verifier:function(){ return verifier().catch(function(){}); } };
+  function cleNom(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean).sort().join(' '); }
+  /* Nom de la personne liée à cet appareil, écrit comme dans la liste des techniciens si elle y figure. */
+  function technicien(liste){
+    var l = lien(); if(!l || l.coupe || !l.nom) return '';
+    var k = cleNom(l.nom), t = (liste || []).filter(function(x){ return cleNom(x) === k; })[0];
+    return t || l.nom;
+  }
+  window.recordAcces = { jeton:jeton, responsable:admin, technicien:technicien, nom:function(){ return (lien() || {}).nom || ''; }, rpc:rpc, verifier:function(){ return verifier().catch(function(){}); } };
   /* Liste des techniciens et agences tenue à jour par le responsable ; null si indisponible. */
   window.recordListes = async function(){ try{ return await rpc('listes_lire', { p_jeton:jeton() }); }catch(e){ return null; } };
   if(exclue) return;

@@ -233,7 +233,24 @@
       input.dispatchEvent(new Event('change', { bubbles:true }));
     });
     document.addEventListener('click', e=>{ if(!wrap.contains(e.target)) list.style.display = 'none'; });
-    return { refresh: ()=>{ if(list.style.display !== 'none') render(); } };
+    /* Nom du technicien rempli tout seul d'après l'accès de l'appareil : seulement si le champ est vide
+       (ou contient encore le nom mis automatiquement). Un nom tapé ou choisi à la main n'est jamais remplacé. */
+    let auto = '', touche = false;
+    const remplir = () => {
+      if(key !== TECH_KEY || touche || document.activeElement === input) return;
+      const n = window.recordAcces && window.recordAcces.technicien && window.recordAcces.technicien(lsGet(key) || []);
+      const v = input.value.trim();
+      if(!n || v === n || (v && v !== auto)) return;
+      input.value = n; auto = n;
+      input.dispatchEvent(new Event('change', { bubbles:true }));
+    };
+    if(key === TECH_KEY){
+      input.addEventListener('input', e=>{ if(e.isTrusted) touche = true; });
+      remplir();
+      window.addEventListener('record-acces', remplir);
+      setInterval(remplir, 1500); // après « Effacer la fiche » ou un envoi
+    }
+    return { refresh: ()=>{ remplir(); if(list.style.display !== 'none') render(); } };
   }
 
   /* Historique des dernières fiches (10 au plus), une clé par type de fiche. */

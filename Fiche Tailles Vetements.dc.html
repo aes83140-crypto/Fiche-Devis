@@ -252,7 +252,7 @@
     <div style="text-align:center;margin-top:10px;">
       <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8A939C;">Réalisation</div>
       <div style="font-size:13.5px;font-weight:650;color:#5A646E;margin-top:2px;">Christophe BATAILLE</div>
-      <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;color:#8A939C;opacity:.55;margin-top:4px;">v2026-12.3</div>
+      <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;color:#8A939C;opacity:.55;margin-top:4px;">v2026-12.4</div>
     </div>
 
   </div>
@@ -359,9 +359,18 @@ class Component extends DCLogic {
       .catch(() => {});
     const cloud = async () => {
       const d = window.recordListes && await window.recordListes();
-      if (d && Array.isArray(d.techniciens) && d.techniciens.length) this.setState({ techniciens: d.techniciens });
+      if (d && Array.isArray(d.techniciens) && d.techniciens.length) this.setState({ techniciens: d.techniciens }, () => this._moi && this._moi());
     };
     window.addEventListener('record-acces', cloud); cloud();
+    // nom du technicien rempli tout seul d'après l'accès de l'appareil, jamais par-dessus un nom saisi
+    const moi = () => {
+      const n = window.recordAcces && window.recordAcces.technicien && window.recordAcces.technicien(this.state.techniciens);
+      const v = String(this.state.tech || '').trim();
+      if (!n || v === n || (v && v !== this._autoTech)) return;
+      this._autoTech = n; this.setState({ tech: n });
+    };
+    this._moi = moi; setTimeout(moi, 0);
+    window.addEventListener('record-acces', () => setTimeout(moi, 300));
   }
 
   onTechChange = (e) => this.setState({ tech: e.target.value });

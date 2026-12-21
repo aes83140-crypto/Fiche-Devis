@@ -230,6 +230,7 @@
     <div class="fd-section">
       <div class="fd-section-head"><span class="fd-num">1</span><span class="fd-section-title">Intervention</span></div>
       <div class="fd-grid">
+        <div class="fd-field full"><label for="f-st">Sous-traitant <span class="req" style="font-size:0.78em;font-weight:700;">obligatoire</span></label><input type="text" id="f-st" placeholder="Ton nom ou ta société" autocomplete="off" autocapitalize="words" maxlength="80"></div>
         <div class="fd-field"><label>Client / site</label><input type="text" id="f-client" placeholder="Ex. Carrefour Aubagne" autocomplete="off"></div>
         <div class="fd-field"><label>N° de porte</label><input type="text" id="f-porte" placeholder="Ex. 4512" autocomplete="off" style="font-family:var(--mono);"></div>
         <div class="fd-field full"><label>Adresse mail du client</label><input type="email" id="f-mail" inputmode="email" placeholder="Ex. contact@client.fr" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
@@ -292,7 +293,7 @@
 <div class="fd-footer-credit">
   <div class="fd-credit-label">Réalisation</div>
   <div class="fd-credit-name">Christophe BATAILLE</div>
-  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.1</div>
+  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.2</div>
 </div>
 
 <script>
@@ -325,6 +326,18 @@
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadExtra); else loadExtra();
 
+  /* Nom du sous-traitant : gardé sur l'appareil (il ne s'efface ni à l'envoi ni avec « Effacer »),
+     sinon pris dans l'accès personnel de l'appareil. Un nom tapé à la main n'est jamais remplacé. */
+  const NOM = 'record-st-nom';
+  let nomAuto = '';
+  function nomAcces(){ return window.recordAcces && window.recordAcces.technicien ? window.recordAcces.technicien([]) : ''; }
+  function remplirNom(){
+    const v = $('f-st').value.trim(); let m = ''; try{ m = localStorage.getItem(NOM) || ''; }catch(e){}
+    if(v && v !== nomAuto) return;
+    const n = m || nomAcces(); if(n && n !== v){ $('f-st').value = n; nomAuto = m ? '' : n; }
+  }
+  $('f-st').addEventListener('input', () => { nomAuto = ''; try{ localStorage.setItem(NOM, $('f-st').value.trim()); }catch(e){} });
+  window.addEventListener('record-acces', remplirNom);
   function save(){ try{ localStorage.setItem(DRAFT, JSON.stringify({ c:$('f-client').value, p:$('f-porte').value, e:$('f-mail').value, r:$('f-rem').value, cart })); }catch(e){} }
   function load(){ try{ const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if(!d) return; $('f-client').value = d.c || ''; $('f-porte').value = d.p || ''; $('f-mail').value = d.e || ''; $('f-rem').value = d.r || ''; cart = Array.isArray(d.cart) ? d.cart : []; }catch(e){} }
 
@@ -480,11 +493,13 @@
   $('st-zoom').addEventListener('click', e => { if(e.target.id === 'st-zoom' || e.target.id === 'st-zoom-close') $('st-zoom').classList.remove('on'); });
 
   $('btn-mail').addEventListener('click', () => {
+    const st = $('f-st').value.trim();
+    if(!st){ msg('Indique ton nom (Sous-traitant).'); $('f-st').focus(); return; }
     const client = $('f-client').value.trim(), porte = $('f-porte').value.trim(), rem = $('f-rem').value.trim(), cmail = $('f-mail').value.trim();
     if(cmail && !(window.RecordCommun && RecordCommun.mailsOk ? RecordCommun.mailsOk(cmail) : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cmail))){ msg('Une adresse mail du client semble incorrecte.'); $('f-mail').focus(); return; }
     const lines = cart.filter(l => l.ref || l.d.trim());
     if(!lines.length && !rem && !photos.length){ msg('La demande est vide : ajoute au moins une pièce, une photo ou une remarque.'); $('f-q').focus(); return; }
-    const L = ['DEVIS À RÉALISER', '', 'Client / site : ' + (client || '—'), 'N° de porte : ' + (porte || '—'), 'Mail client : ' + (cmail || '—'), '', 'PIÈCES (' + lines.length + ')'];
+    const L = ['DEVIS À RÉALISER', '', 'Sous-traitant : ' + st, 'Client / site : ' + (client || '—'), 'N° de porte : ' + (porte || '—'), 'Mail client : ' + (cmail || '—'), '', 'PIÈCES (' + lines.length + ')'];
     lines.forEach(l => L.push('• ' + l.q + ' × ' + (l.ref ? l.ref + ' — ' + l.d : '[hors catalogue] ' + l.d.trim())));
     if(rem) L.push('', 'Remarque : ' + rem);
     L.push('', '— Envoyé depuis la fiche sous-traitant RECORD');
@@ -492,11 +507,11 @@
     const body = L.join('\n');
     // l'historique et la statistique ne sont enregistrés que si la demande part vraiment
     const envoyee = () => {
-      try{ if(window.RecordCommun) RecordCommun.statLog('Sous-traitant', 'ST', 'mail'); }catch(e){}
+      try{ if(window.RecordCommun) RecordCommun.statLog(st, 'ST', 'mail'); }catch(e){}
       // copie dans les archives (admin) : texte de la demande + photos, en arrière-plan
       try{ if(window.RecordCommun && RecordCommun.archiveFiche) RecordCommun.archiveFiche({ fiche:'ST', pdf:null, photos: photos.slice(),
-        data:{ client, porte, mailClient: cmail, remarque: rem, lignes: lines.map(l => ({ ref: l.ref, designation: l.d, qte: l.q })), texte: body },
-        meta:{ tech:'Sous-traitant', client, site:'', equip: porte } }); }catch(e){}
+        data:{ sousTraitant: st, client, porte, mailClient: cmail, remarque: rem, lignes: lines.map(l => ({ ref: l.ref, designation: l.d, qte: l.q })), texte: body },
+        meta:{ tech: st, client, site:'', equip: porte } }); }catch(e){}
       histAdd();
     };
     const mailto = () => { envoyee(); location.href = 'mailto:' + DEST + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body); };
@@ -532,7 +547,7 @@
     location.reload();
   });
 
-  load(); renderTypes(); renderCart(); renderResults(); renderHist();
+  load(); remplirNom(); renderTypes(); renderCart(); renderResults(); renderHist();
 })();
 </script>
 <script src="commun.js"></script>
