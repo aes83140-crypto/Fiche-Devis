@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mémo technicien — RECORD</title>
+<script src="config.js"></script>
+<style>
+:root{--bg:#EDEFF3;--surface:#fff;--ink:#12171C;--ink-soft:#5A646E;--ink-mute:#646D76;--steel:#1E3448;--steel-2:#2F5674;--steel-soft:#E9EEF3;--line:#E3E6EB;--line-2:#CCD3DB;--red:#B3403A;--red-bg:#FBEAE8;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);font:15px/1.45 var(--sans);color:var(--ink)}
+.wrap{max-width:640px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:12px}
+h1{font-size:20px;margin:0;color:var(--steel);overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer}
+.back{display:flex;align-items:center;border:0;background:none;color:var(--steel-2);font-weight:600;font-size:15px;min-height:44px;padding:0 6px 0 0;text-decoration:none;white-space:nowrap}
+.card,.item{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.card{padding:16px}
+label,.lab{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin:0 0 5px}
+.f{margin-bottom:16px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line-2);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:150px;resize:vertical}
+:focus-visible{outline:2px solid var(--steel-2);outline-offset:1px}
+.btn{width:100%;min-height:50px;border-radius:12px;border:1px solid var(--steel);background:var(--steel);color:#fff;font-weight:600;font-size:16px}
+.btn:disabled{opacity:.6}
+.btn.ghost{background:#fff;color:var(--steel);border-color:var(--line-2)}
+.btn.sup{background:none;border:0;color:var(--red);font-size:14px;margin-top:6px}
+.hint{font-size:13px;color:var(--ink-soft)}
+.err{background:var(--red-bg);color:var(--red);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:14px}
+#status{font-size:14px;color:var(--ink-soft);margin:10px 2px}
+#status:empty{display:none}
+.item{display:flex;gap:12px;width:100%;text-align:left;padding:12px;margin-top:10px;color:inherit;align-items:center}
+.item img,.vide{width:60px;height:60px;border-radius:9px;object-fit:cover;flex:none;background:var(--steel-soft)}
+.vide{display:grid;place-items:center;font-size:12px;color:var(--ink-mute)}
+.item div{min-width:0}
+.t{font-weight:650;overflow-wrap:anywhere}
+.s{display:block;font-size:13px;color:var(--ink-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.num{font-family:var(--mono);font-size:14px;color:var(--steel-2);font-weight:600}
+.com{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;margin:14px 0}
+.ph{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ph>div{position:relative;aspect-ratio:1;min-width:0;background:var(--steel-soft);border-radius:10px;display:grid;place-items:center;font-size:12px;color:var(--ink-mute)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.ph .v{border:0;padding:0;width:100%;height:100%;background:none}
+.ph .x{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.x span{width:28px;height:28px;border-radius:50%;background:rgba(18,23,28,.78);color:#fff;font-size:18px;line-height:27px;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.two .btn{font-size:15px}
+.meta{font-size:13px;color:var(--ink-mute);margin:14px 0 0}
+#zoom{position:fixed;inset:0;background:#0B0E11;display:none;place-items:center;z-index:9;border:0;padding:0;width:100%}
+#zoom.on{display:grid}#zoom img{max-width:100vw;max-height:100vh}
+.vers{text-align:center;font:11px var(--mono);color:var(--ink-mute);margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap"><main id="app"></main><div class="vers">v2026-12.1</div></div>
+<button id="zoom" type="button" aria-label="Fermer la photo"><img alt="Photo agrandie"></button>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="gal" accept="image/*" multiple hidden>
+<script>
+(function(){
+const app=document.getElementById('app'),$=id=>document.getElementById(id);
+const COPIE='record-memos-copie',MAX=6;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const quand=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+const titre=m=>m.client||'Équipement '+m.equip;
+const uuid=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');return h.replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5')};
+let memos=null,q='',etat='',vue='liste',ouvert=null,brouillon=null,sale=false,occupe=false;
+const cache=new Map(); // photos déjà chargées : id -> dataURL
+
+/* Délai large : une photo sur un réseau faible peut dépasser les 10 s habituelles. */
+async function rpc(nom,corps,delai){
+ const a=await window.recordAdminPret()&&window.recordAdminToken(),c=new AbortController(),t=setTimeout(()=>c.abort(),delai||20000);
+ try{
+  const r=await fetch(window.RECORD_SUPABASE_URL+'/rest/v1/rpc/'+nom,{method:'POST',cache:'no-store',signal:c.signal,headers:{apikey:window.RECORD_SUPABASE_KEY,Authorization:'Bearer '+(a||window.RECORD_SUPABASE_KEY),'Content-Type':'application/json'},body:JSON.stringify(corps)});
+  if(!r.ok){const e=new Error('http '+r.status);e.http=r.status;throw e}
+  return await r.json();
+ }finally{clearTimeout(t)}
+}
+const jeton=()=>window.recordAcces.jeton();
+const admin=()=>window.recordAcces.responsable();
+function copie(){try{memos?localStorage.setItem(COPIE,JSON.stringify(memos.map(m=>({...m,vignette:null})))):localStorage.removeItem(COPIE)}catch(e){}}
+
+async function charge(){
+ if(occupe)return;
+ if(!memos){etat='Chargement…';if(vue==='liste')liste()}
+ try{
+  const d=await rpc('memos_lire',{p_jeton:jeton()});
+  if(!d&&admin()&&!window.recordAdminToken())throw new Error('session');
+  if(occupe)return;
+  memos=d;copie();
+  etat=d?'':'Les mémos sont réservés aux appareils liés. Ouvre ton lien personnel, ou vois avec Christophe BATAILLE.';
+ }catch(e){
+  if(!memos){try{memos=JSON.parse(localStorage.getItem(COPIE)||'null')}catch(x){}}
+  etat=memos?'Pas de connexion : dernière version connue, sans les photos.':'Pas de connexion. Réessaie quand tu as du réseau.';
+ }
+ if(vue==='liste')liste();
+ else if(vue==='fiche'){const m=(memos||[]).find(x=>x.id===ouvert.id);if(!m)retour();else if(m.maj!==ouvert.maj)fiche(m)}
+}
+
+function rendre(h){app.innerHTML=h}
+/* Le bouton « retour » du téléphone revient à la liste au lieu de quitter la page. */
+function va(v){if(vue==='liste'&&v!=='liste')history.pushState({memo:1},'');vue=v;scrollTo(0,0)}
+function retour(){if(history.state&&history.state.memo)history.back();else{vue='liste';liste()}}
+const quitter=()=>!sale||confirm('Abandonner ce que tu as saisi ?');
+addEventListener('popstate',()=>{
+ if($('zoom').classList.contains('on')){$('zoom').classList.remove('on');history.pushState({memo:1},'');return}
+ if(vue==='saisie'&&(occupe||!quitter())){history.pushState({memo:1},'');return}
+ sale=false;vue='liste';liste();scrollTo(0,0);
+});
+addEventListener('beforeunload',e=>{if(sale||occupe){e.preventDefault();e.returnValue=''}});
+
+function lignes(){
+ const mots=fold(q).split(/\s+/).filter(Boolean);
+ const r=(memos||[]).filter(m=>{const t=fold(m.equip+' '+m.client+' '+m.com);return mots.every(x=>t.includes(x))});
+ $('l').innerHTML=r.map(m=>`<button type="button" class="item" data-id="${esc(m.id)}">${m.vignette?`<img src="${esc(m.vignette)}" alt="">`:`<span class="vide">${m.photos.length?'Photo':'Texte'}</span>`}<div><span class="t">${esc(titre(m))}</span>${m.client&&m.equip?`<span class="s num">${esc(m.equip)}</span>`:''}<span class="s">${esc(m.com.split('\n')[0])}</span></div></button>`).join('')||(memos?`<p class="hint" style="text-align:center;padding:24px 0">${q?'Aucun mémo trouvé pour « '+esc(q)+' ».':'Aucun mémo pour le moment. Crée le premier.'}</p>`:'');
+ $('l').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>fiche(memos.find(m=>m.id===b.dataset.id)));
+}
+function liste(){
+ const h=`<header><a class="back" href="index.html">← Outils</a><h1>Mémo technicien</h1></header>`;
+ if(!memos){rendre(h+`<div id="status" role="status">${esc(etat)}</div>`);return}
+ if($('q')&&$('l')){$('status').textContent=etat;lignes();return} // ne pas perdre la recherche en cours
+ rendre(h+`<button type="button" class="btn" id="n">Nouveau mémo</button><div style="margin-top:18px"><label for="q">Retrouver un mémo</label><input id="q" type="search" autocomplete="off" placeholder="Numéro, client ou mot du commentaire" value="${esc(q)}"></div><div id="status" role="status">${esc(etat)}</div><div id="l"></div>`);
+ $('n').onclick=()=>saisir(null);$('q').oninput=e=>{q=e.target.value;lignes()};lignes();
+}
+
+function grille(ids,sup){
+ return `<div class="ph">${ids.map((p,i)=>`<div data-p="${p}"><span>…</span>${sup?`<button type="button" class="x" data-x="${p}" aria-label="Retirer la photo ${i+1}"><span>×</span></button>`:''}</div>`).join('')}</div>`;
+}
+async function photo(id){
+ if(!cache.has(id)){const b=await rpc('memo_photo',{p_jeton:jeton(),p_id:id},45000);if(!b)throw new Error('absente');cache.set(id,'data:image/jpeg;base64,'+b)}
+ return cache.get(id);
+}
+function remplir(zone){
+ zone.querySelectorAll('[data-p]').forEach(async(d,i)=>{
+  try{
+   const u=await photo(d.dataset.p),b=document.createElement('button');
+   b.type='button';b.className='v';b.setAttribute('aria-label','Agrandir la photo '+(i+1));b.innerHTML=`<img alt="Photo ${i+1}">`;b.firstChild.src=u;
+   b.onclick=()=>{$('zoom').firstChild.src=u;$('zoom').classList.add('on');$('zoom').focus()};
+   d.firstElementChild.replaceWith(b);
+  }catch(e){d.firstElementChild.textContent='Pas de réseau'}
+ });
+}
+$('zoom').onclick=()=>$('zoom').classList.remove('on');
+
+function fiche(m){
+ va('fiche');ouvert=m;
+ rendre(`<header><button type="button" class="back" id="b">← Mémos</button></header><div class="card"><h1>${esc(titre(m))}</h1>${m.client&&m.equip?`<div class="num">${esc(m.equip)}</div>`:''}
+ ${m.com?`<div class="com">${esc(m.com)}</div>`:'<div style="height:14px"></div>'}${grille(m.photos)}<p class="meta">Modifié par ${esc(m.qui)}, le ${quand(m.maj)}</p></div>
+ <button type="button" class="btn" id="e" style="margin-top:14px">Modifier ou compléter</button>${admin()?'<button type="button" class="btn sup" id="s">Supprimer ce mémo</button><div id="er" role="alert"></div>':''}`);
+ remplir(app);$('b').onclick=retour;$('e').onclick=()=>saisir(m);
+ if($('s'))$('s').onclick=async()=>{
+  if(!confirm('Supprimer définitivement ce mémo et ses photos ?'))return;
+  $('s').disabled=true;
+  try{await rpc('memo_supprimer',{p_id:m.id});memos=memos.filter(x=>x.id!==m.id);copie();retour()}
+  catch(e){$('s').disabled=false;$('er').innerHTML='<div class="err">Suppression impossible. Vérifie le réseau ou reconnecte-toi en administrateur.</div>'}
+ };
+}
+
+function erreur(t){$('er').innerHTML=`<div class="err">${t}</div>`;scrollTo(0,0)}
+function saisir(m){
+ va('saisie');sale=false;
+ brouillon=m?{...m,photos:[...m.photos]}:{id:uuid(),equip:'',client:'',com:'',photos:[],maj:null};
+ brouillon.avant=m?m.photos:[];
+ rendre(`<header><button type="button" class="back" id="b">← Annuler</button><h1>${m?'Modifier le mémo':'Nouveau mémo'}</h1></header><form class="card" id="f" novalidate><div id="er" role="alert"></div>
+ <div class="f"><label for="eq">Numéro d'équipement</label><input id="eq" autocomplete="off" autocapitalize="characters" maxlength="60" value="${esc(brouillon.equip)}"></div>
+ <div class="f"><label for="cl">Client</label><input id="cl" autocomplete="off" maxlength="120" value="${esc(brouillon.client)}"><div class="hint" style="margin-top:5px">L'un des deux suffit.</div></div>
+ <div class="f"><label for="co">Commentaire</label><textarea id="co" maxlength="4000" placeholder="Contact, code d'entrée, horaires, matériel à prendre, pièges…">${esc(brouillon.com)}</textarea></div>
+ <div class="f"><span class="lab">Photos (${MAX} au plus)</span><div id="p"></div><div class="two"><button type="button" class="btn ghost" id="c">Prendre une photo</button><button type="button" class="btn ghost" id="g">Choisir</button></div></div>
+ <button class="btn" id="ok">Enregistrer</button></form>`);
+ $('b').onclick=()=>{if(occupe||!quitter())return;sale=false;m?fiche(memos.find(x=>x.id===m.id)||m):retour()};
+ $('f').oninput=()=>{sale=true};$('c').onclick=()=>$('cam').click();$('g').onclick=()=>$('gal').click();vignettes();
+ $('f').onsubmit=e=>{e.preventDefault();enregistrer()};
+}
+function vignettes(){
+ if(!$('p'))return;$('p').innerHTML=grille(brouillon.photos,true);remplir($('p'));
+ $('p').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(occupe)return;brouillon.photos=brouillon.photos.filter(x=>x!==b.dataset.x);sale=true;vignettes()});
+}
+async function enregistrer(){
+ if(occupe)return;
+ const b=brouillon,v={equip:$('eq').value.trim(),client:$('cl').value.trim(),com:$('co').value.trim()};
+ if(!v.equip&&!v.client)return erreur("Indique le numéro d'équipement ou le client.");
+ if(!v.com&&!b.photos.length)return erreur('Ajoute un commentaire ou une photo.');
+ occupe=true;$('er').innerHTML='';$('ok').textContent='Enregistrement…';
+ const champs=[...$('f').elements];champs.forEach(x=>x.disabled=true);
+ let r,ko='';
+ try{
+  let vig=null; // refaite seulement si la première photo change
+  if(!b.photos.length)vig='';else if(b.photos[0]!==b.avant[0])vig=await reduire(await photo(b.photos[0]),150,.6);
+  r=await rpc('memo_enregistrer',{p_jeton:jeton(),p_id:b.id,p_equip:v.equip,p_client:v.client,p_com:v.com,p_photos:b.photos,
+   p_nouvelles:b.photos.filter(x=>!b.avant.includes(x)).map(id=>({id,b64:cache.get(id).split(',')[1]})),p_vignette:vig,p_maj:b.maj},90000);
+ }catch(e){ko=e.http?"L'enregistrement a été refusé. Réessaie, et préviens Christophe BATAILLE si ça continue.":"Pas de réseau : rien n'est perdu. Laisse cette page ouverte et réessaie dès que ça capte."}
+ occupe=false;champs.forEach(x=>x.disabled=false);$('ok').textContent='Enregistrer';
+ if(ko)return erreur(ko);
+ if(!r)return erreur("Cet appareil n'est pas lié : le mémo n'est pas enregistré. Vois avec Christophe BATAILLE.");
+ if(r.supprime)return erreur('Ce mémo a été supprimé entre-temps par le responsable.');
+ if(r.conflit)return erreur(esc(r.conflit)+" vient de modifier ce mémo. Copie ton texte, reviens à la liste, puis complète la nouvelle version.");
+ if('doublon' in r)return erreur(`Un mémo existe déjà pour l'équipement ${esc(r.equip)}. Retrouve-le dans la liste pour le compléter.`);
+ sale=false;memos=[r.memo].concat((memos||[]).filter(x=>x.id!==r.memo.id));copie();q='';fiche(r.memo);
+}
+async function reduire(src,max,qual){
+ const i=new Image();i.src=src;await i.decode();
+ const r=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');
+ c.width=Math.max(1,Math.round(i.naturalWidth*r));c.height=Math.max(1,Math.round(i.naturalHeight*r));
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',qual);
+}
+['cam','gal'].forEach(k=>$(k).onchange=async e=>{
+ const l=[...e.target.files],b=brouillon;e.target.value='';
+ for(const f of l){
+  if(b.photos.length>=MAX){if(b===brouillon&&$('er'))erreur(MAX+' photos au plus par mémo.');break}
+  const u=URL.createObjectURL(f);
+  try{let d=await reduire(u,1200,.65);if(d.length>900000)d=await reduire(u,1000,.45);const id=uuid();cache.set(id,d);b.photos.push(id);sale=true}
+  catch(_){if($('er'))erreur("Cette photo n'a pas pu être lue.")}
+  finally{URL.revokeObjectURL(u)}
+ }
+ if(b===brouillon)vignettes();
+});
+addEventListener('record-acces',charge);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')charge()});
+charge();
+})();
+</script>
+</body>
+</html>

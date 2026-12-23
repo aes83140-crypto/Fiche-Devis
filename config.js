@@ -16,7 +16,7 @@ window.RECORD_SUPABASE_URL = 'https://aviixriaxyoumhxndzdw.supabase.co';
 window.RECORD_SUPABASE_KEY = 'sb_publishable_3q4W4qZgUiNjhQrP2DPWQw_BKjNxp06';
 
 /* Version de ce fichier — sert uniquement de repère visuel dans la Console (F12). */
-window.RECORD_CONFIG_VERSION = 'v2026-12.4';
+window.RECORD_CONFIG_VERSION = 'v2026-12.5';
 
 /* Connexion administrateur (Supabase Auth). Le mot de passe n'est écrit nulle part :
    Supabase le vérifie et renvoie un jeton d'environ 1 h, renouvelé tout seul pendant
@@ -202,7 +202,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.4';
     var l = lien();
     if(l && d.ok && l.coupe) garde({ jeton:l.jeton, nom:d.nom });
     if(d.ok || !d.obligatoire || admin()){ var ferme = !!ecran; ouvre(); if(ferme) signale(); return; }
-    if(l && !l.coupe){ garde({ jeton:l.jeton, nom:l.nom, coupe:1 }); met('record-astreintes-copie', null); if(ecran) ecran.innerHTML = ''; }
+    if(l && !l.coupe){ garde({ jeton:l.jeton, nom:l.nom, coupe:1 }); met('record-astreintes-copie', null); met('record-memos-copie', null); if(ecran) ecran.innerHTML = ''; }
     verrouille(l ? "Cet appareil n'a plus accès. Vois avec Christophe BATAILLE." : '');
   }
   function cleNom(s){ return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean).sort().join(' '); }
