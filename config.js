@@ -16,7 +16,7 @@ window.RECORD_SUPABASE_URL = 'https://aviixriaxyoumhxndzdw.supabase.co';
 window.RECORD_SUPABASE_KEY = 'sb_publishable_3q4W4qZgUiNjhQrP2DPWQw_BKjNxp06';
 
 /* Version de ce fichier — sert uniquement de repère visuel dans la Console (F12). */
-window.RECORD_CONFIG_VERSION = 'v2026-12.6';
+window.RECORD_CONFIG_VERSION = 'v2026-12.7';
 
 /* Connexion administrateur (Supabase Auth). Le mot de passe n'est écrit nulle part :
    Supabase le vérifie et renvoie un jeton d'environ 1 h, renouvelé tout seul pendant
@@ -93,7 +93,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.6';
 (function(){
   var K = 'record-acces', KV = 'record-acces-verrou', KC = 'record-acces-lien', file = Promise.resolve(), page = decodeURIComponent(location.pathname);
   var exclue = /(Planning Astreinte\.dc|archives|acces|reset)(\.html)?$/.test(page); // pages protégées par le mot de passe du responsable
-  var ecran = null, memo = null, parti = false, clic = false; // clic : lien reçu par mail, on attend que la personne appuie
+  var ecran = null, memo = null, parti = false, clic = false, libre = false; // clic : lien reçu par mail, on attend que la personne appuie ; libre : écran ouvert depuis l'accueil, refermable
   function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function met(k, v){ try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} }
   function lien(){ try{ return JSON.parse(ls(K) || 'null') || memo; }catch(e){ return memo; } }
@@ -129,13 +129,15 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.6';
     '#record-verrou .e{min-height:20px;margin:12px 0 0;color:#B3403A;font-weight:600;font-size:14px;text-align:center}';
   document.documentElement.appendChild(style);
   function ouvre(){
+    libre = false;
     document.documentElement.classList.remove('record-verrou');
     if(ecran){ ecran.remove(); ecran = null; }
   }
   function couvre(html){
     document.documentElement.classList.add('record-verrou');
     if(!ecran){ ecran = document.createElement('div'); ecran.id = 'record-verrou'; ecran.setAttribute('role', 'dialog'); ecran.setAttribute('aria-modal', 'true'); ecran.setAttribute('aria-label', "Accès à l'application"); document.documentElement.appendChild(ecran); }
-    ecran.innerHTML = '<div class="b"><img src="./record-logo.webp" alt="RECORD">' + html + '</div>';
+    ecran.innerHTML = '<div class="b"><img src="./record-logo.webp" alt="RECORD">' + html + (libre ? '<button type="button" class="l x">Plus tard</button>' : '') + '</div>';
+    if(libre) q('.x').onclick = function(){ ouvre(); window.recordAcces.verifier(); };
   }
   var q = function(s){ return ecran && ecran.querySelector(s); };
   function dit(t){ var e = q('.e'); if(e) e.textContent = t || ''; }
@@ -221,7 +223,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.6';
     return d;
   }
   async function verifier(){
-    if(clic) return;
+    if(clic || libre) return;
     if(exclue || admin()) { if(!exclue) ouvre(); return; }
     var d = await etat(); if(d && !admin()) applique(d);
   }
@@ -239,7 +241,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.6';
     var k = cleNom(l.nom), t = (liste || []).filter(function(x){ return cleNom(x) === k; })[0];
     return t || l.nom;
   }
-  window.recordAcces = { jeton:jeton, responsable:admin, technicien:technicien, nom:function(){ return (lien() || {}).nom || ''; }, rpc:rpc, verifier:function(){ return verifier().catch(function(){}); } };
+  window.recordAcces = { jeton:jeton, lie:function(){ var l = lien(); return !!(l && !l.coupe); }, lierAppareil:function(){ libre = true; couvreMail(); }, responsable:admin, technicien:technicien, nom:function(){ return (lien() || {}).nom || ''; }, rpc:rpc, verifier:function(){ return verifier().catch(function(){}); } };
   /* Liste des techniciens et agences tenue à jour par le responsable ; null si indisponible. */
   window.recordListes = async function(){ try{ return await rpc('listes_lire', { p_jeton:jeton() }); }catch(e){ return null; } };
   if(exclue) return;

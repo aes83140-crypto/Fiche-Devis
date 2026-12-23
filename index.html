@@ -447,6 +447,22 @@ if('serviceWorker' in navigator){
   </div>
 
   <div class="fd-body">
+    <div class="fd-install" id="lier-bar">
+      <div class="fd-install-txt">
+        <div class="fd-install-title">Lier cet appareil</div>
+        <div class="fd-install-desc">Reçois ton accès par mail. À faire une seule fois : bientôt, l'application sera réservée aux appareils liés.</div>
+      </div>
+      <button type="button" id="lier-btn">Lier</button>
+    </div>
+    <script>
+    (function(){ // visible tant que l'appareil n'est pas lié ; jamais pour le responsable connecté
+      var A = window.recordAcces, bar = document.getElementById('lier-bar'); if(!A || !A.lierAppareil) return;
+      function maj(){ bar.classList.toggle('show', !A.lie() && !A.responsable()); }
+      document.getElementById('lier-btn').onclick = A.lierAppareil;
+      window.addEventListener('record-acces', maj); window.addEventListener('storage', maj);
+      document.addEventListener('visibilitychange', maj); maj();
+    })();
+    </script>
     <div class="fd-install" id="install-bar">
       <div class="fd-install-txt">
         <div class="fd-install-title">Installer l'application</div>
@@ -507,7 +523,7 @@ if('serviceWorker' in navigator){
 <div class="fd-footer-credit">
   <div class="fd-credit-label">Réalisation</div>
   <div class="fd-credit-name">Christophe BATAILLE</div>
-  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.15</div>
+  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.16</div>
 </div>
 
 <div class="fd-modal hidden" id="help-modal">
