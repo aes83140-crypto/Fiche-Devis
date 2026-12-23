@@ -887,7 +887,7 @@ if('serviceWorker' in navigator){
 <div class="fd-footer-credit">
   <div class="fd-credit-label">Réalisation</div>
   <div class="fd-credit-name">Christophe BATAILLE</div>
-  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.1</div>
+  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.2</div>
 </div>
 
 <script>
@@ -2828,12 +2828,10 @@ if('serviceWorker' in navigator){
 
       if(data.toggles.boitier && data.toggles.boitier.length) callout('Boîtier de commande à remplacer', boitierLabel(data.toggles.boitier));
 
-      section('Options à prévoir');
       if(data.options && data.options.length){
+        section('Options à prévoir');
         data.options.forEach(o => row('Option', o));
       }
-
-      row('Demande', 'Chiffrage des pièces uniquement — la main d’œuvre est traitée en interne.');
 
       if(schemaImg && schemaImg.dataUrl){
         section('Schéma de vérification');
