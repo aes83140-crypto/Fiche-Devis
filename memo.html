@@ -52,7 +52,7 @@ textarea{min-height:150px;resize:vertical}
 </style>
 </head>
 <body>
-<div class="wrap"><main id="app"></main><div class="vers">v2026-12.1</div></div>
+<div class="wrap"><main id="app"></main><div class="vers">v2026-12.2</div></div>
 <button id="zoom" type="button" aria-label="Fermer la photo"><img alt="Photo agrandie"></button>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 <input type="file" id="gal" accept="image/*" multiple hidden>
@@ -77,6 +77,10 @@ async function rpc(nom,corps,delai){
   return await r.json();
  }finally{clearTimeout(t)}
 }
+/* Appareil non lié (verrou pas encore activé) : la personne tape son nom, gardé pour la fois suivante. */
+const NOM='record-memos-nom',lis=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const lie=()=>admin()||!!window.recordAcces.technicien([]);
+const noms=()=>{try{return JSON.parse(lis('techniciens-preenregistres')||'[]')}catch(e){return []}};
 const jeton=()=>window.recordAcces.jeton();
 const admin=()=>window.recordAcces.responsable();
 function copie(){try{memos?localStorage.setItem(COPIE,JSON.stringify(memos.map(m=>({...m,vignette:null})))):localStorage.removeItem(COPIE)}catch(e){}}
@@ -167,6 +171,7 @@ function saisir(m){
  <div class="f"><label for="cl">Client</label><input id="cl" autocomplete="off" maxlength="120" value="${esc(brouillon.client)}"><div class="hint" style="margin-top:5px">L'un des deux suffit.</div></div>
  <div class="f"><label for="co">Commentaire</label><textarea id="co" maxlength="4000" placeholder="Contact, code d'entrée, horaires, matériel à prendre, pièges…">${esc(brouillon.com)}</textarea></div>
  <div class="f"><span class="lab">Photos (${MAX} au plus)</span><div id="p"></div><div class="two"><button type="button" class="btn ghost" id="c">Prendre une photo</button><button type="button" class="btn ghost" id="g">Choisir</button></div></div>
+ ${lie()?'':`<div class="f"><label for="qu">Ton nom</label><input id="qu" autocomplete="name" maxlength="80" list="noms" value="${esc(lis(NOM))}"><datalist id="noms">${noms().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>`}
  <button class="btn" id="ok">Enregistrer</button></form>`);
  $('b').onclick=()=>{if(occupe||!quitter())return;sale=false;m?fiche(memos.find(x=>x.id===m.id)||m):retour()};
  $('f').oninput=()=>{sale=true};$('c').onclick=()=>$('cam').click();$('g').onclick=()=>$('gal').click();vignettes();
@@ -181,6 +186,8 @@ async function enregistrer(){
  const b=brouillon,v={equip:$('eq').value.trim(),client:$('cl').value.trim(),com:$('co').value.trim()};
  if(!v.equip&&!v.client)return erreur("Indique le numéro d'équipement ou le client.");
  if(!v.com&&!b.photos.length)return erreur('Ajoute un commentaire ou une photo.');
+ const qui=$('qu')?$('qu').value.trim():window.recordAcces.nom();
+ if($('qu')){if(!qui)return erreur('Indique ton nom.');try{localStorage.setItem(NOM,qui)}catch(e){}}
  occupe=true;$('er').innerHTML='';$('ok').textContent='Enregistrement…';
  const champs=[...$('f').elements];champs.forEach(x=>x.disabled=true);
  let r,ko='';
@@ -188,7 +195,7 @@ async function enregistrer(){
   let vig=null; // refaite seulement si la première photo change
   if(!b.photos.length)vig='';else if(b.photos[0]!==b.avant[0])vig=await reduire(await photo(b.photos[0]),150,.6);
   r=await rpc('memo_enregistrer',{p_jeton:jeton(),p_id:b.id,p_equip:v.equip,p_client:v.client,p_com:v.com,p_photos:b.photos,
-   p_nouvelles:b.photos.filter(x=>!b.avant.includes(x)).map(id=>({id,b64:cache.get(id).split(',')[1]})),p_vignette:vig,p_maj:b.maj},90000);
+   p_nouvelles:b.photos.filter(x=>!b.avant.includes(x)).map(id=>({id,b64:cache.get(id).split(',')[1]})),p_vignette:vig,p_maj:b.maj,p_qui:qui},90000);
  }catch(e){ko=e.http?"L'enregistrement a été refusé. Réessaie, et préviens Christophe BATAILLE si ça continue.":"Pas de réseau : rien n'est perdu. Laisse cette page ouverte et réessaie dès que ça capte."}
  occupe=false;champs.forEach(x=>x.disabled=false);$('ok').textContent='Enregistrer';
  if(ko)return erreur(ko);
