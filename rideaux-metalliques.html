@@ -2574,7 +2574,7 @@ if('serviceWorker' in navigator){
       doc.text("RECORD PORTES AUTOMATIQUES", margin, 15, { charSpace:0.7 });
       if(window.RECORD_LOGO_PDF){ try{ doc.addImage(window.RECORD_LOGO_PDF, 'PNG', pageW - margin - 24, 6.2, 24, 8.34, 'recordlogo', 'FAST'); }catch(e){} }
       doc.setTextColor(255,255,255); doc.setFontSize(20);
-      doc.text(variant === 'fournisseur' ? "Demande de chiffrage pièces" : "Relevé de cotes — Rideau métallique", margin, 29);
+      doc.text(variant === 'fournisseur' ? "Demande de chiffrage" : "Relevé de cotes — Rideau métallique", margin, 29);
       doc.setFont('helvetica','normal'); doc.setFontSize(9.5);
       doc.setTextColor(180,198,213);
       doc.text((data.client || 'Client non renseigné') + (variant === 'fournisseur' && data.equip ? '   \u00B7   Réf. à rappeler : ' + data.equip : '') + '   \u00B7   ' + dateStr, margin, 38, { maxWidth: contentW - 50 });
