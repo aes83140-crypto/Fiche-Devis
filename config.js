@@ -16,7 +16,7 @@ window.RECORD_SUPABASE_URL = 'https://aviixriaxyoumhxndzdw.supabase.co';
 window.RECORD_SUPABASE_KEY = 'sb_publishable_3q4W4qZgUiNjhQrP2DPWQw_BKjNxp06';
 
 /* Version de ce fichier — sert uniquement de repère visuel dans la Console (F12). */
-window.RECORD_CONFIG_VERSION = 'v2026-12.5';
+window.RECORD_CONFIG_VERSION = 'v2026-12.6';
 
 /* Connexion administrateur (Supabase Auth). Le mot de passe n'est écrit nulle part :
    Supabase le vérifie et renvoie un jeton d'environ 1 h, renouvelé tout seul pendant
@@ -93,7 +93,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.5';
 (function(){
   var K = 'record-acces', KV = 'record-acces-verrou', KC = 'record-acces-lien', file = Promise.resolve(), page = decodeURIComponent(location.pathname);
   var exclue = /(Planning Astreinte\.dc|archives|acces|reset)(\.html)?$/.test(page); // pages protégées par le mot de passe du responsable
-  var ecran = null, memo = null, parti = false;
+  var ecran = null, memo = null, parti = false, clic = false; // clic : lien reçu par mail, on attend que la personne appuie
   function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function met(k, v){ try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} }
   function lien(){ try{ return JSON.parse(ls(K) || 'null') || memo; }catch(e){ return memo; } }
@@ -125,7 +125,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.5';
     '#record-verrou img{display:block;height:34px;margin:0 auto 22px}#record-verrou h1{font-size:21px;margin:0 0 6px;text-align:center;color:#1E3448}#record-verrou p{margin:0 0 18px;text-align:center;color:#5A646E}' +
     '#record-verrou label{display:block;font-size:13px;font-weight:600;color:#5A646E;margin:0 0 5px}#record-verrou input{display:block;width:100%;box-sizing:border-box;height:54px;margin:0 0 12px;padding:0 14px;border:1px solid #8A939C;border-radius:12px;font:inherit;font-size:17px;color:#12171C;background:#fff}' +
     '#record-verrou input.code{font:700 24px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.1em;text-align:center;text-transform:uppercase}#record-verrou input.code::placeholder{color:#B4BBC3;font-weight:400}#record-verrou input:focus{outline:3px solid #2F5674;outline-offset:-1px}' +
-    '#record-verrou button{width:100%;min-height:52px;border:0;border-radius:12px;background:#1E3448;color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}#record-verrou button:disabled{opacity:.6}#record-verrou button.l{background:none;color:#2F5674;font-weight:600;font-size:14px;margin-top:8px;min-height:44px}' +
+    '#record-verrou button{width:100%;min-height:52px;border:0;border-radius:12px;background:#1E3448;color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}#record-verrou button:disabled{opacity:.6}#record-verrou button.l{background:none;color:#2F5674;font-weight:600;font-size:14px;margin-top:8px;min-height:44px}#record-verrou button.m{background:#fff;color:#1E3448;border:1px solid #8A939C;margin-top:12px}' +
     '#record-verrou .e{min-height:20px;margin:12px 0 0;color:#B3403A;font-weight:600;font-size:14px;text-align:center}';
   document.documentElement.appendChild(style);
   function ouvre(){
@@ -139,11 +139,37 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.5';
   }
   var q = function(s){ return ecran && ecran.querySelector(s); };
   function dit(t){ var e = q('.e'); if(e) e.textContent = t || ''; }
+  /* Demande d'un lien par mail. La réponse est la même que l'adresse soit autorisée ou non. */
+  function couvreMail(){
+    couvre('<h1>Reçois ton accès par mail</h1><p>L\'adresse doit avoir été autorisée par Christophe BATAILLE.</p><form><label for="rv-a">Ton adresse mail</label><input id="rv-a" type="email" inputmode="email" autocomplete="email" autocapitalize="none" maxlength="200" required><button type="submit">Recevoir mon accès</button><div class="e" role="alert"></div></form><button type="button" class="l">J\'ai un code</button>');
+    q('.l').onclick = couvreCode;
+    q('form').onsubmit = async function(e){
+      e.preventDefault(); var b = q('button'), a = q('#rv-a').value.trim(), ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if(ctl) ctl.abort(); }, 15000);
+      b.disabled = true; b.textContent = 'Envoi…'; dit('');
+      try{
+        var r = await fetch(window.RECORD_SUPABASE_URL + '/functions/v1/acces-mail', { method:'POST', signal:ctl ? ctl.signal : undefined, headers:{ apikey:window.RECORD_SUPABASE_KEY, 'Content-Type':'application/json' }, body: JSON.stringify({ mail:a }) });
+        if(r.status === 400){ dit('Cette adresse n\'est pas valable.'); }
+        else if(!r.ok) dit('L\'envoi ne marche pas pour le moment. Vois avec Christophe BATAILLE.');
+        else if(b.isConnected){ couvreCode(); q('h1').textContent = 'Regarde tes mails'; q('p').textContent = 'Si ton adresse est autorisée, tu reçois un code valable 15 minutes. Pense aux indésirables.'; q('.m').textContent = 'Rien reçu ? Redemander un mail'; return; }
+      }catch(x){ dit('Pas de connexion. Réessaie quand tu as du réseau.'); }
+      finally{ clearTimeout(t); }
+      b.disabled = false; b.textContent = 'Recevoir mon accès';
+    };
+  }
+  /* Lien ouvert depuis le mail : un appui est demandé, car certaines messageries ouvrent les liens toutes seules pour les vérifier. */
+  function couvreLien(c){
+    clic = true;
+    couvre('<h1>Ouvre ton accès</h1><p>Cet appareil sera reconnu les prochaines fois.</p><form><input id="rv-c" type="hidden"><button type="submit">Ouvrir l\'application</button><div class="e" role="alert"></div></form><p style="margin:16px 0 0;font-size:14px">Application installée sur ton écran d\'accueil ? N\'appuie pas ici : ouvre-la et tape le code <b style="white-space:nowrap">' + c.slice(0, 4) + '-' + c.slice(4) + '</b></p><button type="button" class="l">Demander un autre mail</button>');
+    q('#rv-c').value = c;
+    q('.l').onclick = function(){ clic = false; couvreMail(); };
+    q('form').onsubmit = async function(e){ e.preventDefault(); var b = q('button'); b.disabled = true; dit(''); var m = await seul(function(){ return lier(c); }); if(!m){ clic = false; return; } b.disabled = false; dit(/^Ce code/.test(m) ? 'Ce lien a expiré ou a déjà servi. Demande un autre mail.' : m); };
+  }
   function verrouille(msg, mdp){
     var champ = q('#rv-c'); if(ecran && q('form') && !mdp && (!msg || ecran.dataset.msg === msg || !champ || champ.value)){ if(msg && champ) dit(msg); return; } // ne pas effacer un code en cours de saisie
     if(mdp) couvre('<h1>Responsable</h1><p>Connecte-toi avec ton compte habituel.</p><form><label for="rv-m">E-mail</label><input id="rv-m" type="email" autocomplete="username" required><label for="rv-p">Mot de passe</label><input id="rv-p" type="password" autocomplete="current-password" required><button type="submit">Se connecter</button><div class="e" role="alert"></div></form><button type="button" class="l">J\'ai un code personnel</button>');
-    else couvre('<h1>Entre ton code personnel</h1><p>Il n\'est demandé qu\'une fois sur cet appareil.</p><form><label for="rv-c">Code personnel</label><input id="rv-c" class="code" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required><button type="submit">Ouvrir l\'application</button><div class="e" role="alert"></div></form><p style="margin:14px 0 0;font-size:14px">Pas de code ? Demande-le à Christophe BATAILLE.</p><button type="button" class="l">Connexion responsable</button>');
+    else couvre('<h1>Entre ton code personnel</h1><p>Il n\'est demandé qu\'une fois sur cet appareil.</p><form><label for="rv-c">Code personnel</label><input id="rv-c" class="code" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX" required><button type="submit">Ouvrir l\'application</button><div class="e" role="alert"></div></form><button type="button" class="m">Pas de code ? Le recevoir par mail</button><button type="button" class="l">Connexion responsable</button>');
     ecran.dataset.msg = mdp ? (ecran.dataset.msg || '') : (msg || ''); dit(msg);
+    if(q('.m')) q('.m').onclick = couvreMail;
     q('.l').onclick = function(){ if(mdp) couvreCode(); else verrouille('', true); };
     q('form').onsubmit = function(e){ e.preventDefault(); mdp ? parMdp() : parCode(q('#rv-c').value); };
     if(!mdp) q('#rv-c').oninput = function(){ dit(''); };
@@ -166,7 +192,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.5';
         try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){} // demande au navigateur de ne pas effacer l'accès
         return '';
       }
-      return d && d.plein ? "Trop d'appareils sont liés à ce code. Vois avec Christophe BATAILLE." : "Ce code n'est pas valable. Vérifie-le ou demande-le à Christophe BATAILLE.";
+      return d && d.plein ? "Trop d'appareils sont liés à ce code. Vois avec Christophe BATAILLE." : "Ce code n'est pas valable ou a expiré. Vérifie-le ou reçois-en un par mail.";
     }catch(e){ return 'Pas de connexion. Réessaie quand tu as du réseau.'; }
   }
   async function parCode(saisi){
@@ -195,6 +221,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.5';
     return d;
   }
   async function verifier(){
+    if(clic) return;
     if(exclue || admin()) { if(!exclue) ouvre(); return; }
     var d = await etat(); if(d && !admin()) applique(d);
   }
@@ -222,6 +249,12 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.5';
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
     return m[1];
   }
+  function prendLien(){ // lien temporaire reçu par mail …#lien=XXXXXXXX
+    var m = location.hash.match(/lien=([A-Za-z0-9]{8})(?![A-Za-z0-9])/); if(!m) return '';
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    return m[1].toUpperCase();
+  }
+  function parMail(c){ var l = lien(); if(l && !l.coupe && l.nom) annonce('Appareil déjà lié à ' + l.nom); else couvreLien(c); }
   function parLien(c){ met(KC, c); return seul(function(){ return relie(c); }); }
   async function relie(c){
     var d = null, m; try{ d = await etat(); }catch(e){ m = /trop long/.test(e.message) && 'Pas de connexion. Réessaie quand tu as du réseau.'; } // l'état du verrou est toujours relu : la valeur gardée peut être périmée
@@ -234,7 +267,9 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.5';
     else { ouvre(); annonce('Appareil non lié. ' + m, true); }
   }
   var code = prendCode() || ls(KC) || '', l0 = lien();
-  if(code && !(l0 && !l0.coupe)){ if(!admin()) couvre('<p style="margin:0" role="status">Ouverture…</p>'); if(ls(KV) !== '1') setTimeout(function(){ if(ecran && !q('form')) ouvre(); }, 3000); parLien(code); }
+  var recu = prendLien();
+  if(recu && !admin() && !(l0 && !l0.coupe)) couvreLien(recu);
+  else if(code && !(l0 && !l0.coupe)){ if(!admin()) couvre('<p style="margin:0" role="status">Ouverture…</p>'); if(ls(KV) !== '1') setTimeout(function(){ if(ecran && !q('form')) ouvre(); }, 3000); parLien(code); }
   else {
     if(!admin() && !(l0 && !l0.coupe)){
       if(ls(KV) === '1') verrouille(l0 ? "Cet appareil n'a plus accès. Vois avec Christophe BATAILLE." : '');
@@ -245,7 +280,7 @@ window.RECORD_CONFIG_VERSION = 'v2026-12.5';
     }
     (code ? parLien(code) : verifier()).catch(function(){ if(ecran && !q('form')) ouvre(); });
   }
-  window.addEventListener('hashchange', function(){ var c = prendCode(); if(c) parLien(c); });
+  window.addEventListener('hashchange', function(){ var m = prendLien(), c = prendCode(); if(m) parMail(m); else if(c) parLien(c); });
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') window.recordAcces.verifier(); });
   window.addEventListener('online', window.recordAcces.verifier);
 })();
