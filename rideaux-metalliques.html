@@ -887,7 +887,7 @@ if('serviceWorker' in navigator){
 <div class="fd-footer-credit">
   <div class="fd-credit-label">Réalisation</div>
   <div class="fd-credit-name">Christophe BATAILLE</div>
-  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.2</div>
+  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.3</div>
 </div>
 
 <script>
@@ -1677,9 +1677,8 @@ if('serviceWorker' in navigator){
       // ressorts (carrés gris) : uniquement pour le moteur central
       if(!(cfg && (toggles.moteur === 'tubulaire' || toggles.moteur === 'boutarbre'))){
         const plat = platOn();
-        const flag = travauxSelected && !plat;
         [mx - 62, mx + 62].forEach(x=>{
-          S.push('<rect x="' + (x - 11) + '" y="' + (acy - tube/2 - 3) + '" width="22" height="' + (tube + 6) + '" rx="3" fill="#EAEFF4" stroke="' + (flag ? '#B3403A' : '#8A939C') + '" stroke-width="' + (flag ? 2 : 1.4) + '"' + (flag ? ' stroke-dasharray="4 2"' : '') + '/>');
+          S.push('<rect x="' + (x - 11) + '" y="' + (acy - tube/2 - 3) + '" width="22" height="' + (tube + 6) + '" rx="3" fill="#EAEFF4" stroke="#8A939C" stroke-width="1.4"/>');
         });
         // plat soudé : une barre orange qui relie les deux boîtes à ressort
         if(plat){
@@ -1869,11 +1868,10 @@ if('serviceWorker' in navigator){
       if(fix){ tl(lyy, 11.5, '#1E3448', 'FIXATION : ' + fixationLabel(fix).toUpperCase(), { weight:'700' }); lyy += 18; }
       if(toggles.coffre === 'oui'){ tl(lyy,11, '#9A6210', 'COFFRE TÔLE À PRÉVOIR (pointillés)', { weight:'700' }); lyy += 18; }
     }
-    // information fournisseur : boîtes à ressort sans plat soudé
+    // information fournisseur : plat soudé reliant les boîtes à ressort (rien d'écrit s'il n'y en a pas)
     let legEnd = pose ? ly + 60 + (fix ? 18 : 0) + (toggles.coffre === 'oui' ? 18 : 0) : ly + 42;
-    if(travauxSelected && ressortsPresents()){
-      const plat = platOn();
-      tl(legEnd,11.5, plat ? '#9A6210' : '#B3403A', plat ? 'PLAT SOUDÉ RELIANT LES BOÎTES À RESSORT (barre orange)' : 'ATTENTION : SANS PLAT SOUDÉ SUR LES BOÎTES À RESSORT', { weight:'700' });
+    if(travauxSelected && ressortsPresents() && platOn()){
+      tl(legEnd,11.5, '#9A6210', 'PLAT SOUDÉ RELIANT LES BOÎTES À RESSORT (barre orange)', { weight:'700' });
       legEnd += 18;
     }
     // serrure : 2 plats acier coulissants dans les coulisses
@@ -2492,7 +2490,7 @@ if('serviceWorker' in navigator){
     if(data.travaux === 'Rideau métallique complet') bloc('Configuration du rideau complet', completRows(data).map(r => kv(r[0], r[1])));
     if(TRAV_OPT_LAMES.indexOf(data.travaux) >= 0) bloc(data.travaux === 'Tablier complet' ? 'Options du tablier' : 'Options des lames', tablierRows(data).map(r => kv(r[0], r[1])));
 
-    if(data.ressorts) bloc('Boîtes à ressort', [ kv('Plat soudé reliant les boîtes à ressort', data.toggles.plat === 'oui' ? 'Oui' : 'Non') ]);
+    if(data.ressorts && data.toggles.plat === 'oui') bloc('Boîtes à ressort', [ kv('Plat soudé reliant les boîtes à ressort', 'Oui') ]);
 
     if(data.toggles.boitier && data.toggles.boitier.length) bloc('Boîtier de commande', [ kv('Type à poser', boitierLabel(data.toggles.boitier)) ]);
 
@@ -2820,10 +2818,7 @@ if('serviceWorker' in navigator){
         section(data.travaux === 'Tablier complet' ? 'Options du tablier' : 'Options des lames');
         tablierRows(data).forEach(r => row(r[0], r[1]));
       }
-      if(data.ressorts){
-        if(data.toggles.plat === 'oui') row('Plat soudé reliant les boîtes à ressort', 'Oui');
-        else callout('Boîtes à ressort', 'SANS plat soudé', 'red');
-      }
+      if(data.ressorts && data.toggles.plat === 'oui') row('Plat soudé reliant les boîtes à ressort', 'Oui');
       if(data.travaux === 'Rideau métallique complet' && data.toggles.lames !== 'cobra' && data.toggles.tampons !== 'oui') callout('Lames', 'SANS tampons en extrémité des lames', 'red');
 
       if(data.toggles.boitier && data.toggles.boitier.length) callout('Boîtier de commande à remplacer', boitierLabel(data.toggles.boitier));
@@ -2889,7 +2884,7 @@ if('serviceWorker' in navigator){
       section(data.travaux === 'Tablier complet' ? 'Options du tablier' : 'Options des lames');
       tablierRows(data).forEach(r => row(r[0], r[1]));
     }
-    if(data.ressorts) row('Plat soudé reliant les boîtes à ressort', data.toggles.plat === 'oui' ? 'Oui' : 'Non');
+    if(data.ressorts && data.toggles.plat === 'oui') row('Plat soudé reliant les boîtes à ressort', 'Oui');
 
     if(data.toggles.sortie) row('Sortie de câble', data.toggles.sortie === 'droite' ? 'À droite' : 'À gauche');
     if(data.toggles.boitier && data.toggles.boitier.length) callout('Boîtier de commande à remplacer', boitierLabel(data.toggles.boitier));
