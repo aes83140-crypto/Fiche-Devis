@@ -841,7 +841,7 @@ if('serviceWorker' in navigator){
 <div class="fd-footer-credit">
   <div class="fd-credit-label">Réalisation</div>
   <div class="fd-credit-name">Christophe BATAILLE</div>
-  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.3</div>
+  <div class="fd-build-tag" style="font-family:var(--mono);font-size:10px;color:var(--ink-mute);opacity:.55;margin-top:4px;">v2026-12.4</div>
 </div>
 
 <script>
@@ -2079,7 +2079,8 @@ if('serviceWorker' in navigator){
   function validate(data){
     if(!data.tech) return { msg:'Le technicien est obligatoire.', target:'#f-tech' };
     if(!data.client) return { msg:'Le client / chantier est obligatoire.', target:'#f-client' };
-    if(!data['numero-porte']) return { msg:'Le numéro de porte est obligatoire.', target:'#f-numero-porte' };
+    // au moins 2 lettres ou chiffres : « . », « - » ou « x » ne passent plus pour un numéro
+    if((String(data['numero-porte'] || '').match(/[A-Za-z0-9]/g) || []).length < 2) return { msg:'Le numéro de porte est obligatoire (un point ou un tiret ne suffit pas).', target:'#f-numero-porte' };
     if(!data.mailclient) return { msg:'Le mail client est obligatoire.', target:'#f-mailclient' };
     if(!RecordCommun.mailsOk(data.mailclient)) return { msg:"Une des adresses mail client n'est pas valide (exemple : nom@societe.fr).", target:'#f-mailclient' };
     if(data.mode === 'vitrage'){
