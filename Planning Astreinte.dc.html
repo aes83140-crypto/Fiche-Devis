@@ -234,7 +234,7 @@ select,input,button{font-family:inherit}
   <sc-if value="{{ isAbs }}" hint-placeholder-val="{{ false }}">
   <main style="padding:20px 24px 40px;display:flex;flex-direction:column;gap:16px;max-width:1000px">
     <div style="display:flex;flex-direction:column;gap:4px">
-      <h2 style="margin:0;font-size:18px;font-weight:600">Congés, absences et arrêts</h2>
+      <h2 style="margin:0;font-size:18px;font-weight:600">Congés, absences, arrêts et indisponibilités</h2>
       <p style="margin:0;font-size:13px;color:#62645f;text-wrap:pretty">Saisissez chaque période ici, ou directement dans le planning avec la saisie rapide. Un technicien indisponible ne sera jamais proposé par la génération automatique.</p>
     </div>
     <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;padding:14px;background:#fff;border:1px solid #e2e2de;border-radius:8px">
@@ -488,11 +488,12 @@ const CODES = {
   RC: { l: 'RC', bg: '#dbe6f4', fg: '#1f4e8c', name: 'Repos compensateur TM1' },
   CP: { l: 'CP', bg: '#cfe8d2', fg: '#1e5b2a', name: 'Congés payés' },
   RTT: { l: 'RTT', bg: '#f4e3a6', fg: '#6b5200', name: 'RTT' },
-  ABS: { l: 'ABS', bg: '#cfe8d2', fg: '#1e5b2a', name: 'Absent (congé, RTT, arrêt, formation…)' },
+  ABS: { l: 'ABS', bg: '#cfe8d2', fg: '#1e5b2a', name: 'Absent (congé, RTT, arrêt…)' },
+  IND: { l: 'IND', bg: '#e4e2dc', fg: '#3d3f3b', name: 'Indisponible (présent mais pas d\'astreinte : formation, réunion, autre…)' },
   AT: { l: 'AT', bg: '#f3c9c4', fg: '#8a1f14', name: 'Arrêt de travail' },
   FORM: { l: 'FOR', bg: '#e2d6f2', fg: '#4b2a7a', name: 'Formation' }
 };
-const ABS_CODES = ['CP', 'RTT', 'ABS', 'AT', 'FORM'];
+const ABS_CODES = ['CP', 'RTT', 'ABS', 'AT', 'FORM', 'IND'];
 const TM1_DAYS = [0, 3, 4, 5, 6], TM2_DAYS = [1, 2];
 // Exemple fictif : cette page est publiée en ligne, ne jamais y écrire de vrais noms ni numéros.
 const SEED_TECHS = ['A', 'B', 'C', 'D', 'E', 'F'].map((l, i) => ({ id: 'exemple-' + l.toLowerCase(), prenom: 'Technicien', nom: l, tel: '', mail: '', astreinte: i < 4 }));
@@ -502,7 +503,7 @@ const DEBUT = '2027-01-04';
 const borne = d => d < DEBUT ? DEBUT : d;
 const sansAvant = weeks => Object.fromEntries(Object.entries(weeks || {}).filter(([w]) => w >= DEBUT));
 const LS = 'astreinte-planning-v1';
-const APP_VERSION = 'v2026-12.17';
+const APP_VERSION = 'v2026-12.18';
 
 class Component extends DCLogic {
   constructor(props) {
@@ -860,7 +861,15 @@ class Component extends DCLogic {
       if (v.tm2 && cnt[v.tm2]) cnt[v.tm2].tm2++;
     };
     const histFrom = addDays(start, -364);
-    Object.entries(weeks).forEach(([w, v]) => { if (w >= histFrom && (v.locked || !sel.has(w))) count(w, v); }); // semaines d'après comprises : elles sont déjà promises
+    // Part due : chaque semaine, seuls les techniciens disponibles se partagent le TM1 et le TM2.
+    // Un technicien absent longtemps ne « doit » donc pas de rattrapage à son retour.
+    const du = {}; elig.forEach(id => du[id] = { tm1: 0, tm2: 0 });
+    const accrue = w => {
+      const d1 = elig.filter(id => this.avail(id, w, 'TM1')), d2 = elig.filter(id => this.avail(id, w, 'TM2'));
+      d1.forEach(id => du[id].tm1 += 1 / d1.length); d2.forEach(id => du[id].tm2 += 1 / d2.length);
+    };
+    const sc1 = id => cnt[id].tm1 - du[id].tm1, sc2 = id => cnt[id].tm2 - du[id].tm2;
+    Object.entries(weeks).forEach(([w, v]) => { if (w >= histFrom && (v.locked || !sel.has(w))) { count(w, v); if (w < start) accrue(w); } }); // semaines d'après comprises : elles sont déjà promises
     const rule = this.rule();
     let done = 0, empty = 0, plein = 0;
     // Semaine verrouillée : le technicien imposé ne bouge jamais, seule une case restée vide est complétée.
@@ -886,7 +895,14 @@ class Component extends DCLogic {
       if (mixte) {
         const av = {}; elig.forEach(id => av[id] = 0); Object.entries(weeks).forEach(([w, v]) => { if (w >= histFrom && w < start && av[v.tm1] !== undefined) av[v.tm1]++; });
         const a = elig.filter(id => av[id]), m = Math.min(...a.map(id => av[id]));
-        if (a.length && m >= 2) elig.filter(id => !av[id]).forEach(id => { cnt[id].tm1 += m - 1; cnt[id].hol = Math.max(cnt[id].hol, Math.min(...a.map(x => cnt[x].hol))); cnt[id].tm2 = Math.max(cnt[id].tm2, Math.min(...a.map(x => cnt[x].tm2))); });
+        // Nouveau dans l'équipe (aucun passage alors que les autres en ont au moins 2) : démarre juste en dessous des autres.
+        // Celui qui n'a pas tourné parce qu'il était absent n'est pas un nouveau : sa part due tient déjà compte de son absence.
+        const absAvant = id => Object.keys(this.state.abs).some(k => { const [i, d] = k.split('|'); return i === id && d >= histFrom && d < start; });
+        if (a.length && m >= 2) elig.filter(id => !av[id] && !absAvant(id)).forEach(id => {
+          const m1 = Math.min(...a.map(sc1)), m2 = Math.min(...a.map(sc2));
+          du[id].tm1 = cnt[id].tm1 - (m1 - 1); du[id].tm2 = Math.max(du[id].tm2, cnt[id].tm2 - m2);
+          cnt[id].hol = Math.max(cnt[id].hol, Math.min(...a.map(x => cnt[x].hol)));
+        });
       }
       const choix = (w, prevTm1, pris) => {
         const nx = weeks[addDays(w, 7)], suivant = nx && nx.locked ? nx.tm1 : null;
@@ -894,16 +910,17 @@ class Component extends DCLogic {
         const garde = (l, test) => { const r = l.filter(test); return r.length ? r : l; };
         let c = garde(ok, id => id !== suivant);
         if (c.length < 2) return c[0] || '';
-        const min1 = Math.min(...c.map(x => cnt[x].tm1));
+        const min1 = Math.min(...c.map(sc1));
         const l0 = c[0], proche = id => [-2, -1, 1, 2].some(k => (weeks[addDays(w, 7 * k)] || {}).tm1 === id && (k < 0 || !sel.has(addDays(w, 7 * k)) || weeks[addDays(w, 7 * k)].locked));
         c = garde(c, id => !proche(id));
-        let l = garde(c, id => cnt[id].tm1 <= Math.max(min1, Math.min(...c.map(x => cnt[x].tm1)))), motif = l[0] !== l0 ? 'TM1' : '';
+        let l = garde(c, id => sc1(id) <= Math.max(min1, Math.min(...c.map(sc1))) + 0.5), motif = l[0] !== l0 ? 'TM1' : '';
         if (holIn(w)) { const h = l.slice(0, 3), min = Math.min(...h.map(id => cnt[id].hol)), r = cnt[h[0]].hol >= min + 2 ? h.find(id => cnt[id].hol === min) : h[0]; if (r !== l[0]) { l = [r]; motif = 'fériés'; } }
         if (motif) ajust.push('S' + isoWeek(w) + ' (' + motif + ')');
         return l[0];
       };
       for (let w = start; w <= end; w = addDays(w, 7)) {
         const prev = weeks[addDays(w, -7)] || {};
+        accrue(w);
         if (!sel.has(w)) { const t = (weeks[w] || {}).tm1; if (queue.includes(t)) queue = queue.filter(x => x !== t).concat(t); continue; }
         const im = impose(w);
         if (im && im.tm1 && im.tm2) { locked++; const t = im.tm1; if (queue.includes(t)) queue = queue.filter(x => x !== t).concat(t); continue; }
@@ -915,7 +932,7 @@ class Component extends DCLogic {
         else if (rule && prev.tm1 && prev.tm1 !== tm1 && elig.includes(prev.tm1) && this.avail(prev.tm1, w, 'TM2')) tm2 = prev.tm1;
         else {
           const c = queue.slice().reverse().filter(id => id !== tm1 && this.avail(id, w, 'TM2'));
-          tm2 = (mixte ? c.find(id => cnt[id].tm2 === Math.min(...c.map(x => cnt[x].tm2))) : c[0]) || '';
+          tm2 = (mixte ? c.find(id => sc2(id) <= Math.min(...c.map(sc2)) + 0.5) : c[0]) || '';
         }
         pose(w, tm1, tm2, im);
       }
@@ -1111,7 +1128,7 @@ class Component extends DCLogic {
         label: 'S' + isoWeek(w), sub: fr(w).slice(0, 5) + ' → ' + fr(addDays(w, 6)).slice(0, 5),
         tm1: v.tm1 || '', tm2: v.tm2 || '', opts1: optsFor(w, 'TM1'), opts2: optsFor(w, 'TM2'),
         b1: c1 || same ? '#e0a100' : v.tm1 ? '#1f4e8c' : '#d6d6d1', b2: c2 || same ? '#e0a100' : v.tm2 ? '#b0524c' : '#d6d6d1',
-        warn: c1 || c2 ? 'Conflit absence' : same ? 'Même technicien' : missing && s.weeks[w] ? 'Non couvert' : '',
+        warn: c1 || c2 ? 'Conflit absence / indispo' : same ? 'Même technicien' : missing && s.weeks[w] ? 'Non couvert' : '',
         onTm1: e => { const x = e.target.value; if (x && x === v.tm2) return this.flash('Ce technicien est déjà TM2 cette semaine'); this.setWeek(w, { tm1: x, locked: true }); },
         onTm2: e => { const x = e.target.value; if (x && x === v.tm1) return this.flash('Ce technicien est déjà TM1 cette semaine'); this.setWeek(w, { tm2: x, locked: true }); },
         toggleLock: () => this.setWeek(w, { locked: !v.locked }),
@@ -1129,7 +1146,7 @@ class Component extends DCLogic {
       [['TM1', v.tm1], ['TM2', v.tm2]].forEach(([role, id]) => {
         if (!id) { if (s.weeks[w]) issues.push({ text: S + ' — ' + role + ' non attribuée' + (elig.some(t => this.avail(t.id, w, role)) ? '' : ' : aucun technicien disponible'), go }); return; }
         const c = this.conflicts(id, w, role);
-        if (c.length) issues.push({ text: S + ' — ' + this.short(T(id)) + ' (' + role + ') absent le ' + c.map(d => JJ[(parse(d).getDay() + 6) % 7] + ' ' + fr(d).slice(0, 5)).join(', '), go });
+        if (c.length) issues.push({ text: S + ' — ' + this.short(T(id)) + ' (' + role + ') ' + (c.every(d => s.abs[id + '|' + d] === 'IND') ? 'indisponible' : 'absent') + ' le ' + c.map(d => JJ[(parse(d).getDay() + 6) % 7] + ' ' + fr(d).slice(0, 5)).join(', '), go });
       });
     }
     const dayCols = days.map((d, i) => {
@@ -1179,11 +1196,11 @@ class Component extends DCLogic {
         };
       })
     }));
-    const toolDefs = [['none', 'Aucun', 'Désactiver la saisie'], ['ABS', 'Absent', 'Absent : congé, RTT, arrêt, formation…'], ['TM1', 'TM1', 'Clic sur un jour : met ce technicien en TM1 toute la semaine (lun 8h→mar 17h + jeu 8h→lun 8h, RC le mercredi). Re-clic : l\'enlève.'], ['TM2', 'TM2', 'Clic sur un jour : met ce technicien en TM2 toute la semaine (mar 17h → jeu 8h). Re-clic : l\'enlève.'], ['ERASE', 'Gomme', 'Effacer une case : absence, ou TM1/TM2 de la semaine']];
-    const TOOL_COL = { ABS: { bg: '#cfe8d2', fg: '#1e5b2a' } };
+    const toolDefs = [['none', 'Aucun', 'Désactiver la saisie'], ['ABS', 'Absent', 'Absent : congé, RTT, arrêt…'], ['IND', 'Indisponible', 'Indisponible : le technicien travaille mais ne peut pas être d\'astreinte (formation, réunion, autre…)'], ['TM1', 'TM1', 'Clic sur un jour : met ce technicien en TM1 toute la semaine (lun 8h→mar 17h + jeu 8h→lun 8h, RC le mercredi). Re-clic : l\'enlève.'], ['TM2', 'TM2', 'Clic sur un jour : met ce technicien en TM2 toute la semaine (mar 17h → jeu 8h). Re-clic : l\'enlève.'], ['ERASE', 'Gomme', 'Effacer une case : absence, ou TM1/TM2 de la semaine']];
+    const TOOL_COL = { ABS: { bg: '#cfe8d2', fg: '#1e5b2a' }, IND: { bg: '#e4e2dc', fg: '#3d3f3b' } };
     const tools = toolDefs.map(([c, l, n]) => { const C = TOOL_COL[c] || CODES[c]; const on = s.tool === c; return { label: l, name: n, pick: () => this.setState({ tool: c }), bg: C ? C.bg : '#ffffff', fg: C ? C.fg : '#3d3f3b', border: on ? '#1d1f22' : C ? C.bg : '#d6d6d1' }; });
-    const legend = ['TM1', 'TM2', 'RC', 'ABS'].map(c => ({ label: CODES[c].l, name: CODES[c].name, bg: CODES[c].bg, fg: CODES[c].fg, shadow: 'none' }))
-      .concat([{ label: 'TM1', name: 'Conflit : technicien absent', bg: CODES.TM1.bg, fg: '#ffffff', shadow: 'inset 0 0 0 3px #ffc400' }, { label: 'F', name: 'Jour férié (non travaillé)', bg: '#fbeee5', fg: '#8a3b12', shadow: 'inset 0 0 0 2px #b35c00' }]);
+    const legend = ['TM1', 'TM2', 'RC', 'ABS', 'IND'].map(c => ({ label: CODES[c].l, name: CODES[c].name, bg: CODES[c].bg, fg: CODES[c].fg, shadow: 'none' }))
+      .concat([{ label: 'TM1', name: 'Conflit : technicien absent ou indisponible', bg: CODES.TM1.bg, fg: '#ffffff', shadow: 'inset 0 0 0 3px #ffc400' }, { label: 'F', name: 'Jour férié (non travaillé)', bg: '#fbeee5', fg: '#8a3b12', shadow: 'inset 0 0 0 2px #b35c00' }]);
     const MOISL = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
     const monthCols = [];
     days.forEach(d => { const p = parse(d), key = p.getFullYear() + '-' + p.getMonth(), last = monthCols[monthCols.length - 1]; if (last && last.key === key) last.n++; else monthCols.push({ key, n: 1, label: MOISL[p.getMonth()] + ' ' + p.getFullYear() }); });
@@ -1200,9 +1217,16 @@ class Component extends DCLogic {
       if (st[v.tm1]) { st[v.tm1].tm1++; st[v.tm1].hol += TM1_DAYS.filter(k => HOL[addDays(w, k)]).length; if (w > st[v.tm1].last) st[v.tm1].last = w; }
       if (st[v.tm2]) st[v.tm2].tm2++;
     });
-    Object.keys(s.abs).forEach(k => { const [id, d] = k.split('|'); if (st[id] && d.startsWith(String(statYear))) st[id].abs++; });
+    // « Indisponible » n'est pas une absence : pas compté dans les jours d'absence
+    Object.keys(s.abs).forEach(k => { const [id, d] = k.split('|'); if (st[id] && s.abs[k] !== 'IND' && d.startsWith(String(statYear))) st[id].abs++; });
     const totals = elig.map(t => st[t.id].tm1), avg = totals.length ? totals.reduce((a, b) => a + b, 0) / totals.length : 0, mx = Math.max(1, ...totals);
-    const stats = elig.map(t => { const x = st[t.id], dl = x.tm1 - avg; return { name: t.nom + ' ' + t.prenom, tm1: String(x.tm1), tm2: String(x.tm2), hol: String(x.hol), absDays: String(x.abs), last: x.last ? 'S' + isoWeek(x.last) + ' · ' + fr(x.last).slice(0, 5) : '—', pct: (x.tm1 / mx * 100) + '%', delta: (dl > 0 ? '+' : '') + dl.toFixed(1), deltaColor: Math.abs(dl) >= 2 ? '#c0392b' : '#62645f', barColor: Math.abs(dl) >= 2 ? '#b0524c' : '#1f4e8c' }; });
+    // Écart = TM1 faites − part due : une semaine où il est absent ne compte pas dans sa part
+    const due = {}; elig.forEach(t => due[t.id] = 0);
+    Object.entries(s.weeks).forEach(([w, v]) => {
+      if (parse(w).getFullYear() !== statYear || !v.tm1) return;
+      const d = elig.filter(t => this.avail(t.id, w, 'TM1') || v.tm1 === t.id); d.forEach(t => due[t.id] += 1 / d.length);
+    });
+    const stats = elig.map(t => { const x = st[t.id], dl = x.tm1 - due[t.id]; return { name: t.nom + ' ' + t.prenom, tm1: String(x.tm1), tm2: String(x.tm2), hol: String(x.hol), absDays: String(x.abs), last: x.last ? 'S' + isoWeek(x.last) + ' · ' + fr(x.last).slice(0, 5) : '—', pct: (x.tm1 / mx * 100) + '%', delta: (dl > 0 ? '+' : '') + dl.toFixed(1), deltaColor: Math.abs(dl) >= 2 ? '#c0392b' : '#62645f', barColor: Math.abs(dl) >= 2 ? '#b0524c' : '#1f4e8c' }; });
 
     const ranges = this.ranges().map(g => { const t = T(g.id); return { name: t ? t.nom + ' ' + t.prenom : g.id, codeName: CODES[g.code] ? CODES[g.code].name : g.code, bg: CODES[g.code] ? CODES[g.code].bg : '#eee', fg: CODES[g.code] ? CODES[g.code].fg : '#333', du: fr(g.du), au: fr(g.au), n: String(g.days.length), del: () => this.setState(st2 => { const abs = { ...st2.abs }; g.days.forEach(d => delete abs[g.id + '|' + d]); return { abs }; }) }; });
     const form = { ...s.form, tech: s.form.tech || (s.techs[0] && s.techs[0].id) || '' };
